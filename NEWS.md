@@ -4,6 +4,20 @@ One Stan model now does everything, for all three priors: the posterior, and
 the Bayes factor between two models. No Bayes factor is computed by a formula
 of the package's own any more.
 
+- `bayes_factor_models(formula_a, formula_b, data)` takes the two models as
+  formulas, like `fit_regression()`, instead of `lm()` fits: nothing was ever
+  taken from an `lm()` fit but its predictors and outcome. Both models use
+  the rows with no missing value in any variable of either formula.
+- `seed` now makes a Bayes factor fully reproducible: it seeds Stan and also
+  R's random numbers that bridge sampling uses. Without `seed`, the seed is
+  drawn from R's random numbers, so `set.seed()` beforehand does the same.
+- The Stan model draws `log_lik` and `y_rep` (N numbers per draw each) only
+  for `fit_regression()`, which needs them for `loo()` and `pp_check()`; a
+  Bayes factor fit skips them (data `per_observation`). At n = 5000 with the
+  default draws they took about 4.5 GB on disk and 3.2 GB in memory per
+  model, enough to crash a worker.
+- rstan and cmdstanr cannot both be used for Bayes factors in one R session;
+  the help says so, and the tests run rstan in its own R process.
 - `bayes_factor_models()` fits each model with the chosen prior and estimates
   its marginal likelihood by bridge sampling (bridgesampling, now imported);
   the Bayes factor is their ratio. It returns a `flatcor_bayes_factor` with
@@ -95,7 +109,7 @@ factor between two models, and the posterior.
   astronomical evidence (a relative error of about 5e-7 when the log Bayes
   factor is about 5.8 million).
 - Comments and help pages point to the reorganised validation repository
-  (https://github.com/dm-k1/objective-bayes).
+  (https://github.com/dm-k1/flatcor-validation).
 
 # flatcor 0.1.0
 
