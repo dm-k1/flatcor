@@ -1,4 +1,4 @@
-# flatcor (development version)
+# flatcor 0.3.0
 
 One Stan model now does everything, for all three priors: the posterior, and
 the Bayes factor between two models. No Bayes factor is computed by a formula
