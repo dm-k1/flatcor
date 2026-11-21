@@ -1,4 +1,4 @@
-# flatcor (development version)
+# flatcor 0.4.0
 
 - Everything flatcor computes comes out; nothing that would be there without
   its wrappers goes missing because of them.
