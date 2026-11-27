@@ -5,7 +5,7 @@ the ones before it: first the priors, then their draws, then the Stan
 model, then fitting, then Bayes factors, and last the second backend
 (rstan).
 
-The four priors are `joint_partial_r` (the default), `independent_partial_r`,
+The four priors are `independent_partial_r`, `joint_partial_r` (the default),
 `flat_r` and `flat_r_squared`. The tables show which tests cover
 `independent_partial_r` specifically. The others are covered throughout.
 
@@ -36,6 +36,7 @@ package. Only the `tests-cmdstanr` job runs them in full.
 | 1.1 | each prior has its shape, and joint_partial_r is the default | ✓ (it has no shape) |
 | 1.2 | the tests' sample R-squared is that of the least-squares fit | |
 | 1.3 | independent_partial_r is a prior; flat_partial_r, its old name, is not | ✓ |
+| 1.4 | every prior has a label, in the order of the prior names | |
 
 ## 2. `test-2-prior-draws.R`: the prior as a recipe (`draw_coefficients_from_prior()`)
 
