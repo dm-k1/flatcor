@@ -23,9 +23,8 @@ estimation, and the Bayes factor between any two linear models, from each
 model's marginal likelihood estimated by bridge sampling
 ([bridgesampling](https://cran.r-project.org/package=bridgesampling)). The
 default is joint flat partial r. The validation of the priors side by side
-is in [dm-k1/flatcor-simulation-studies](https://github.com/dm-k1/flatcor-simulation-studies);
-the argument for them, and the paper, in
-[dm-k1/flatcor-paper](https://github.com/dm-k1/flatcor-paper).
+is in [dm-k1/flatcor-simulation-studies](https://github.com/dm-k1/flatcor-simulation-studies).
+A paper with the argument for them is in preparation.
 
 ## Install
 
@@ -48,6 +47,33 @@ Everything needs Stan. There are two backends:
 
 Use one of the two per R session: once rstan is loaded, cmdstanr cannot
 compute Bayes factors in that session.
+
+## Use with brms
+
+`brms::brm()` takes the prior and the stanvars that go with it:
+
+```r
+brm(mpg ~ wt + hp, data = mtcars,
+    prior = flatcor_prior("flat_r"), stanvars = flatcor_stanvars_r_squared())
+```
+
+The stanvars follow from what the prior is put on:
+
+| `stanvars =`                       | The prior is on                                                  | `flatcor_prior()`                                     |
+| ---------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------- |
+| `flatcor_stanvars_independent()` | each partial correlation, on its own                             | `"independent_partial_r"`                           |
+| `flatcor_stanvars_r_squared()`   | *R*², which is then divided over the predictors in a uniform direction | `"joint_partial_r"`, `"flat_r"`, `"flat_r_squared"` |
+
+So `flatcor_stanvars_r_squared()` is not only for `"flat_r_squared"`: the three
+priors differ in the shape of the prior on *R*², and `flatcor_prior()` sets that
+shape. With the wrong stanvars the model does not compile, and the error names
+the right ones, for example `needs_flatcor_stanvars_r_squared`.
+
+A model without predictors has no partial correlations, so it takes neither:
+
+```r
+brm(mpg ~ 1, data = mtcars)
+```
 
 ## Use
 
