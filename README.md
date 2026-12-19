@@ -34,41 +34,10 @@ brms needs Stan. It comes with rstan. The examples below sample with
 [cmdstanr](https://mc-stan.org/cmdstanr/), which needs CmdStan installed; leave out
 `backend = "cmdstanr"` to use rstan.
 
-## Use with brms
-
-`brms::brm()` takes the prior and the stanvars that go with it:
-
-```r
-brm(mpg ~ wt + hp, data = mtcars,
-    prior = flatcor_prior("flat_r"), stanvars = flatcor_stanvars_r_squared())
-```
-
-The stanvars follow from what the prior is put on:
-
-| `stanvars =`                       | The prior is on                                                  | `flatcor_prior()`                                     |
-| ---------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------- |
-| `flatcor_stanvars_independent()` | each partial correlation, on its own                             | `"independent_partial_r"`                           |
-| `flatcor_stanvars_r_squared()`   | *R*², which is then divided over the predictors in a uniform direction | `"joint_partial_r"`, `"flat_r"`, `"flat_r_squared"` |
-
-So `flatcor_stanvars_r_squared()` is not only for `"flat_r_squared"`: the three
-priors differ in the shape of the prior on *R*², and `flatcor_prior()` sets that
-shape. With the wrong stanvars the model does not compile, and the error names
-the right ones, for example `needs_flatcor_stanvars_r_squared`.
-
-A model without predictors has no partial correlations, so it takes neither:
-
-```r
-brm(mpg ~ 1, data = mtcars)
-```
-
-### Bayes factors
-
-`brms::bayes_factor()` compares two fits (see the example under [Use](#use)). It
-compiles each model again with rstan. For many comparisons, for example in a
-simulation, `bayes_factor_fits()` from [dmk](https://github.com/dm-k1/dmk)
-avoids that: copy it with `usethis::use_standalone("dm-k1/dmk", "bayes-factor")`.
-
 ## Use
+
+`flatcor_brm()` is `brms::brm()` with one of the four priors. It gives an ordinary
+brms fit, so everything brms does with a fit works:
 
 
 ``` r
@@ -76,12 +45,10 @@ library(flatcor)
 
 ## two models with the same prior, fitted with brms
 library(brms)
-fit_a <- brm(mpg ~ wt + hp, data = mtcars, backend = "cmdstanr", seed = 1,
-             prior = flatcor_prior("flat_r"), stanvars = flatcor_stanvars_r_squared(),
-             iter = 11000, warmup = 1000, save_pars = save_pars(all = TRUE))
-fit_b <- brm(mpg ~ wt, data = mtcars, backend = "cmdstanr", seed = 1,
-             prior = flatcor_prior("flat_r"), stanvars = flatcor_stanvars_r_squared(),
-             iter = 11000, warmup = 1000, save_pars = save_pars(all = TRUE))
+fit_a <- flatcor_brm(mpg ~ wt + hp, data = mtcars, prior = "flat_r",
+                     iter = 11000, warmup = 1000, backend = "cmdstanr", seed = 1)
+fit_b <- flatcor_brm(mpg ~ wt, data = mtcars, prior = "flat_r",
+                     iter = 11000, warmup = 1000, backend = "cmdstanr", seed = 1)
 
 ## the Bayes factor between them
 bayes_factor(fit_a, fit_b)
@@ -92,6 +59,9 @@ posterior_summary(fit_a, variable = "partial_r")
 loo(fit_a)
 pp_check(fit_a)
 ```
+
+The intercept and sigma keep brms's own priors; `other_priors` changes them. Other
+arguments go to `brm()`.
 
 A Bayes factor is an estimate with a Monte Carlo error.
 `bridgesampling::error_measures(bridge_sampler(fit_a))` approximates it for one
@@ -105,6 +75,20 @@ A worked example on one dataset, start to finish:
 
 `draw_coefficients_from_prior()` draws coefficients from the same priors in R,
 without Stan, for example to plot a prior or to simulate from it.
+
+### With `brm()` itself
+
+`flatcor_brm()` fills in two arguments of `brm()`, the prior and the Stan code that
+goes with it:
+
+```r
+brm(mpg ~ wt + hp, data = mtcars,
+    prior = flatcor_prior("flat_r"), stanvars = flatcor_stanvars_r_squared())
+```
+
+`"independent_partial_r"` goes with `flatcor_stanvars_independent()`, the other three
+with `flatcor_stanvars_r_squared()`. With the wrong one the model does not
+compile, and the error names the right one. A model without predictors takes neither.
 
 ## Tests
 

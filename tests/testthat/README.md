@@ -1,7 +1,7 @@
 # flatcor's tests
 
 The test files are numbered in the order to read them: first the priors'
-Stan code, then their draws, then their Bayes factors in brms.
+Stan code, then their draws, their Bayes factors in brms, and the wrapper.
 
 The four priors are `independent_partial_r`, `joint_partial_r` (the default),
 `flat_r` and `flat_r_squared`.
@@ -69,3 +69,12 @@ four checks together:
 - The recipe equals the textbook partial correlation (2.4).
 - Bridge sampling is the same code for every prior (3.1 for the others).
 - With one predictor its marginal likelihood equals that of `flat_r` (3.2).
+
+## 4. `test-4-brm.R`: the wrapper around `brms::brm()`
+
+Nothing is compiled or sampled here. Test 3 fits its models with the wrapper.
+
+| # | Test |
+|---|---|
+| 4.1 | flatcor_brm() gives brms the prior and the stanvars that go with it |
+| 4.2 | flatcor_brm() leaves the prior out of a model without predictors |

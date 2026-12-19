@@ -4,12 +4,10 @@ library(flatcor)
 
 ## two models with the same prior, fitted with brms
 library(brms)
-fit_a <- brm(mpg ~ wt + hp, data = mtcars, backend = "cmdstanr", seed = 1,
-             prior = flatcor_prior("flat_r"), stanvars = flatcor_stanvars_r_squared(),
-             iter = 11000, warmup = 1000, save_pars = save_pars(all = TRUE))
-fit_b <- brm(mpg ~ wt, data = mtcars, backend = "cmdstanr", seed = 1,
-             prior = flatcor_prior("flat_r"), stanvars = flatcor_stanvars_r_squared(),
-             iter = 11000, warmup = 1000, save_pars = save_pars(all = TRUE))
+fit_a <- flatcor_brm(mpg ~ wt + hp, data = mtcars, prior = "flat_r",
+                     iter = 11000, warmup = 1000, backend = "cmdstanr", seed = 1)
+fit_b <- flatcor_brm(mpg ~ wt, data = mtcars, prior = "flat_r",
+                     iter = 11000, warmup = 1000, backend = "cmdstanr", seed = 1)
 
 ## the Bayes factor between them
 bayes_factor(fit_a, fit_b)

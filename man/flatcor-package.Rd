@@ -26,9 +26,10 @@ The three R-squared ~ Beta(a, 1) priors divide the total over the predictors
 with no preference. The default is \code{"joint_partial_r"}.
 }
 \details{
-\code{\link[=flatcor_prior]{flatcor_prior()}} and its stanvars give the priors to \code{\link[brms:brm]{brms::brm()}}, which
-fits the model. \code{\link[=draw_coefficients_from_prior]{draw_coefficients_from_prior()}} gives the same priors as a
-recipe in R, without Stan. The validation of the priors is at
+\code{\link[=flatcor_brm]{flatcor_brm()}} fits a model with one of them in brms. \code{\link[=flatcor_prior]{flatcor_prior()}} and
+its stanvars give the priors to \code{\link[brms:brm]{brms::brm()}} directly.
+\code{\link[=draw_coefficients_from_prior]{draw_coefficients_from_prior()}} draws from the same priors in R, without
+Stan. The validation of the priors is at
 \url{https://github.com/dm-k1/flatcor-simulation-studies}.
 }
 \seealso{

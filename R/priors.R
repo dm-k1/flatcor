@@ -52,7 +52,7 @@
 #' has no correlations, so it needs none of these functions.
 #'
 #' Besides the coefficients, the fit has the partial correlations, `partial_r`.
-#' Stan makes them from `independent_partial_r`, or from `R_raw` and `z`.
+#' Stan makes them from `independent_partial_r`, or from `R_raw` and `direction`.
 #'
 #' @param prior One of:
 #'   - `"joint_partial_r"`: every valid correlation matrix of the outcome and
@@ -84,9 +84,9 @@ flatcor_prior <- function(prior = c("joint_partial_r", "independent_partial_r",
   ## 0.5 * Kc and not Kc / 2.0: brms shortens that to Kc/2, which Stan rounds down
   partial_f <- switch(prior,
     independent_partial_r = "from_each(independent_partial_r)",
-    joint_partial_r       = "from_total(0.5 * Kc, R_raw, z, root, residual_sd)",
-    flat_r                = "from_total(0.5, R_raw, z, root, residual_sd)",
-    flat_r_squared        = "from_total(1, R_raw, z, root, residual_sd)"
+    joint_partial_r       = "from_total(0.5 * Kc, R_raw, direction, root, residual_sd)",
+    flat_r                = "from_total(0.5, R_raw, direction, root, residual_sd)",
+    flat_r_squared        = "from_total(1, R_raw, direction, root, residual_sd)"
   )
   ## Equal to 1. It comes first, so with the wrong stanvars Stan's error is about
   ## this name
@@ -116,37 +116,38 @@ flatcor_stanvars_independent <- function() {
 
 ## R-squared ~ Beta(shape, 1), split over the predictors in a uniform direction.
 ## R_raw is flat, and R = R_raw^(1 / (2 * shape)) then has the right distribution.
-## The direction is z / |z|. The density of z keeps |z| near 1, because at 0
-## there is no direction and the sampler gets stuck.
+## Only where `direction` points matters; its length is thrown away. Its density
+## keeps the length near 1, because at 0 there is no direction, which gives
+## divergent transitions.
 ## With one predictor the direction is only a sign, so R_raw itself gets the sign.
-## z then does nothing. It still has length 1, because brms::bayes_factor() cannot
-## handle a parameter of length 0.
+## `direction` then does nothing. It still has one element, because
+## brms::bayes_factor() cannot handle a parameter without elements.
 #' @rdname flatcor_prior
 #' @export
 flatcor_stanvars_r_squared <- function() {
   conversion() +
     brms::stanvar(block = "functions", scode = "
   real needs_flatcor_stanvars_r_squared() { return 1; }
-  vector from_total(real shape, real R_raw, vector z, matrix root, vector residual_sd) {
+  vector from_total(real shape, real R_raw, vector direction, matrix root, vector residual_sd) {
     int K = rows(residual_sd);
     real R = (R_raw < 0 ? -1 : 1) * pow(abs(R_raw), 1 / (2 * shape));
-    vector[K] direction = rep_vector(1, K);
-    if (K > 1) direction = z / norm2(z);
-    return R / sqrt(1 - square(R)) * residual_sd .* (root * direction);
+    vector[K] unit_direction = rep_vector(1, K);
+    if (K > 1) unit_direction = direction / norm2(direction);
+    return R / sqrt(1 - square(R)) * residual_sd .* (root * unit_direction);
   }
   real length_density(real r, real rc, array[] real theta, array[] real x_r, array[] int K) {
     return exp((K[1] - 1) * log(r) - 0.5 * square((r - 1) / 0.1));
   }") +
     brms::stanvar(block = "tdata", position = "end", scode = "
-  // what makes the density of z integrate to 1: sphere surface times length
-  real log_z_constant = log2() + Kc / 2.0 * log(pi()) - lgamma(Kc / 2.0)
+  // what makes the density of direction integrate to 1: sphere surface times length
+  real log_direction_constant = log2() + Kc / 2.0 * log(pi()) - lgamma(Kc / 2.0)
     + log(integrate_1d(length_density, 0, positive_infinity(), {0.0}, {0.0}, {Kc}, 1e-10));") +
     brms::stanvar(block = "parameters", scode = "
   real<lower=(Kc > 1 ? 0 : -1), upper=1> R_raw;
-  vector[Kc] z;") +
+  vector[Kc] direction;  // only where it points matters; its length is thrown away") +
     brms::stanvar(block = "model", scode = "
-  if (Kc > 1) target += -0.5 * square((norm2(z) - 1) / 0.1) - log_z_constant;
-  else target += -log2() + std_normal_lpdf(z);  // R_raw flat on (-1, 1), z unused")
+  if (Kc > 1) target += -0.5 * square((norm2(direction) - 1) / 0.1) - log_direction_constant;
+  else target += -log2() + std_normal_lpdf(direction);  // R_raw flat on (-1, 1), direction unused")
 }
 
 
