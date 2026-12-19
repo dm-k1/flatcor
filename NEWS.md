@@ -9,6 +9,7 @@
   `compile_stan_model()`, `flatcor_model()`, `flatcor_density()`,
   `flatcor_stan_file()` and `flatcor_stan_data()`. Use `flatcor_brm()` and the
   methods of brms fits.
+- `prior_labels()` is removed.
 - `bayes_factor_models()` is removed. Fit the models with `flatcor_brm()` and
   compare them with `brms::bayes_factor()`.
 - `draw_coefficients_from_prior()` no longer gives a message when it uses the
