@@ -28,8 +28,7 @@
 #'    draws are how to see it.
 #' @param number_of_draws Number of coefficient sets.
 #' @param predictor_covariance Covariance matrix of the predictors.
-#' @param prior \code{"independent_partial_r"}, \code{"joint_partial_r"} (the
-#'   default), \code{"flat_r"} or \code{"flat_r_squared"}.
+#' @param prior One of the priors of [flatcor_prior()].
 #' @return A matrix with one coefficient set per row, with what each set was
 #'   drawn from as attributes: \code{"R_squared"} and \code{"f_squared"}
 #'   (one per row), \code{"direction"} (the unscaled direction, a matrix
@@ -41,9 +40,10 @@
 #' r_squared <- rowSums(draws^2) / (1 + rowSums(draws^2))   # ~ Beta(3/2, 1)
 #' @export
 draw_coefficients_from_prior <- function(number_of_draws, predictor_covariance,
-                                         prior = "joint_partial_r") {
-  prior <- check_prior(prior, defaulted = missing(prior))
-  draws <- if (prior_is_independent(prior)) {
+                                         prior = c("joint_partial_r", "independent_partial_r",
+                                                   "flat_r", "flat_r_squared")) {
+  prior <- match.arg(prior)
+  draws <- if (prior == "independent_partial_r") {
     draw_from_independent_partial_r(number_of_draws, predictor_covariance)
   } else {
     draw_from_joint_family(number_of_draws, predictor_covariance, prior)
@@ -55,11 +55,14 @@ draw_coefficients_from_prior <- function(number_of_draws, predictor_covariance,
   draws
 }
 
-## The recipe of the three R-squared ~ Beta(a, 1) priors (R-squared ~ Beta(a, 1), uniform
-## direction), steps 1 to 3 above.
+## The recipe of the three R-squared ~ Beta(a, 1) priors, steps 1 to 3 above.
 draw_from_joint_family <- function(number_of_draws, predictor_covariance, prior) {
   number_of_predictors <- ncol(predictor_covariance)
-  shape <- prior_shape(prior, number_of_predictors)
+  shape <- switch(prior,
+    joint_partial_r = number_of_predictors / 2,
+    flat_r          = 1 / 2,
+    flat_r_squared  = 1
+  )
   overall_correlation <- runif(number_of_draws, min = 0, max = 1)^(1 / (2 * shape))
   f_squared  <- overall_correlation^2 / (1 - overall_correlation^2)
   directions <- MASS::mvrnorm(number_of_draws, mu = rep(0, number_of_predictors),

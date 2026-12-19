@@ -7,7 +7,7 @@
 draw_coefficients_from_prior(
   number_of_draws,
   predictor_covariance,
-  prior = "joint_partial_r"
+  prior = c("joint_partial_r", "independent_partial_r", "flat_r", "flat_r_squared")
 )
 }
 \arguments{
@@ -15,8 +15,7 @@ draw_coefficients_from_prior(
 
 \item{predictor_covariance}{Covariance matrix of the predictors.}
 
-\item{prior}{\code{"independent_partial_r"}, \code{"joint_partial_r"} (the
-default), \code{"flat_r"} or \code{"flat_r_squared"}.}
+\item{prior}{One of the priors of \code{\link[=flatcor_prior]{flatcor_prior()}}.}
 }
 \value{
 A matrix with one coefficient set per row, with what each set was

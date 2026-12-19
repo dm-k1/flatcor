@@ -4,8 +4,8 @@ Version: 2.2.0.9000
 Authors@R:
     person("D.M.", "Kloppenburg", email = "192165061+dm-k1@users.noreply.github.com",
            role = c("aut", "cre"))
-Description: Bayes factors and estimation for linear regression with
-    objective priors that extend Jeffreys' flat correlation to several
+Description: Objective priors for Bayes factors and estimation in linear
+    regression that extend Jeffreys' flat correlation to several
     predictors. With more than one predictor not everything can stay flat,
     so four priors are built side by side. Independent flat partial r gives
     each predictor's partial correlation its own flat prior, not linked to the
@@ -14,38 +14,25 @@ Description: Bayes factors and estimation for linear regression with
     outcome and predictors equally likely, as 'rstanarm' stan_lm() with
     eta = 1, so each coefficient's partial correlation is flat for any number
     of predictors), flat R (a = 1/2) and flat R-squared (a = 1). The default is
-    joint flat partial r; the others are
-    chosen with prior =. Their validation is at
-    <https://github.com/dm-k1/flatcor-simulation-studies>. One 'Stan' model, which samples
-    the prior in its own coordinates (R and a direction), gives the
-    posterior for estimation and, through bridge sampling ('bridgesampling'),
-    the Bayes factor between any two linear models; with 'cmdstanr', bridge
-    sampling takes the model's log density from 'BridgeStan'. The model and
-    its log density are built once and kept as files, so parallel processes
-    reuse them.
+    joint flat partial r. The priors plug into 'brms', which fits the model and
+    gives the Bayes factor between any two linear models. Their validation is at
+    <https://github.com/dm-k1/flatcor-simulation-studies>.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Depends: R (>= 4.3)
 Imports:
+    brms,
     MASS,
-    stats,
-    tools,
-    utils,
-    posterior,
-    loo,
-    bayesplot,
-    bridgesampling (>= 1.2.1)
+    stats
 Suggests:
-    bridgestan,
+    BayesFactor,
+    bridgesampling,
     cmdstanr,
     rstan,
-    BayesFactor,
-    callr,
-    pkgload,
     testthat (>= 3.0.0)
 URL: https://github.com/dm-k1/flatcor
 BugReports: https://github.com/dm-k1/flatcor/issues
-Additional_repositories: https://stan-dev.r-universe.dev, https://r-multiverse.r-universe.dev
+Additional_repositories: https://stan-dev.r-universe.dev
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.0
