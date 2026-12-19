@@ -12,7 +12,8 @@
   compare them with `brms::bayes_factor()`. For many comparisons,
   `bayes_factor_fits()` from dmk avoids compiling each model again.
 - `draw_coefficients_from_prior()` no longer gives a message when it uses the
-  default prior.
+  default prior. Its draws have the attributes `partial_r` and `R_squared`;
+  `f_squared` and `direction` are removed.
 - The prior `"flat_partial_r"` is renamed `"joint_partial_r"` (no alias:
   `"flat_partial_r"` is now an unknown prior). It is one prior over all valid
   correlation matrices of the outcome and predictors; each partial
@@ -21,7 +22,8 @@
 - New prior `"independent_partial_r"`: each predictor's partial correlation
   with the outcome gets its own flat prior on (-1, 1), not linked to the
   others (joint density 2^-k). R-squared is then whatever they imply. With
-  one predictor it is the same as `"joint_partial_r"` and `"flat_r"`.   `draw_coefficients_from_prior()` supports it, and now also attaches
+  one predictor it is the same as `"joint_partial_r"` and `"flat_r"`.
+  `draw_coefficients_from_prior()` supports it, and now also attaches
   `partial_r` (each coefficient's partial correlation) for all priors.
 
 # flatcor 2.2.0 (development version)

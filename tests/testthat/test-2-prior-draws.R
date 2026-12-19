@@ -80,17 +80,14 @@ test_that("partial_r is each coefficient's partial correlation, by the textbook 
   }
 })
 
-test_that("the draws carry the R-squared, f-squared and direction they were made from", {
+test_that("R_squared is the R-squared that the coefficients give", {
   set.seed(3)
   for (prior in all_priors) {
-    draws <- draw_coefficients_from_prior(1000, correlated_three, prior = prior)
-    f_squared <- attr(draws, "f_squared")
-    expect_equal(unname(rowSums((draws %*% correlated_three) * draws)), f_squared)
-    expect_equal(attr(draws, "R_squared"), f_squared / (1 + f_squared))
-    direction <- attr(draws, "direction")
-    coefficients <- matrix(c(draws), nrow(draws)) # without the attributes
-    expect_equal(coefficients / sqrt(rowSums(coefficients^2)),
-                 direction / sqrt(rowSums(direction^2)))
+    draws <- draw_coefficients_from_prior(5, correlated_three, prior = prior)
+    for (draw in 1:5) {
+      explained <- drop(draws[draw, ] %*% correlated_three %*% draws[draw, ])
+      expect_equal(attr(draws, "R_squared")[draw], explained / (explained + 1))
+    }
   }
 })
 

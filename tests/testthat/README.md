@@ -43,7 +43,7 @@ These use the recipe in R, `draw_coefficients_from_prior()`.
 | 2.2 | each partial correlation is flat from -1 to 1 |
 | 2.3 | the partial correlations are unlinked for independent, linked for joint |
 | 2.4 | partial_r is each coefficient's partial correlation, by the textbook definition |
-| 2.5 | the draws carry the R-squared, f-squared and direction they were made from |
+| 2.5 | R_squared is the R-squared that the coefficients give |
 | 2.6 | the default is joint_partial_r, and an unknown prior is refused |
 | 2.7 | brms, sampling the prior only, gives the draws of the recipe |
 
