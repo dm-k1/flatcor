@@ -119,6 +119,8 @@ flatcor_stanvars_independent <- function() {
 ## The direction is z / |z|. The density of z keeps |z| near 1, because at 0
 ## there is no direction and the sampler gets stuck.
 ## With one predictor the direction is only a sign, so R_raw itself gets the sign.
+## z then does nothing. It still has length 1, because brms::bayes_factor() cannot
+## handle a parameter of length 0.
 #' @rdname flatcor_prior
 #' @export
 flatcor_stanvars_r_squared <- function() {
@@ -141,10 +143,10 @@ flatcor_stanvars_r_squared <- function() {
     + log(integrate_1d(length_density, 0, positive_infinity(), {0.0}, {0.0}, {Kc}, 1e-10));") +
     brms::stanvar(block = "parameters", scode = "
   real<lower=(Kc > 1 ? 0 : -1), upper=1> R_raw;
-  vector[Kc > 1 ? Kc : 0] z;") +
+  vector[Kc] z;") +
     brms::stanvar(block = "model", scode = "
   if (Kc > 1) target += -0.5 * square((norm2(z) - 1) / 0.1) - log_z_constant;
-  else target += -log2();  // R_raw flat on (-1, 1)")
+  else target += -log2() + std_normal_lpdf(z);  // R_raw flat on (-1, 1), z unused")
 }
 
 

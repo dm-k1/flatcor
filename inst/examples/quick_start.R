@@ -2,17 +2,20 @@
 ## the package's checks (.github/workflows/check.yml) on every push.
 library(flatcor)
 
-## the Bayes factor between any two linear models, nested or not
-bayes_factor_models(mpg ~ wt + hp, mpg ~ wt, mtcars, seed = 1)
+## two models with the same prior, fitted with brms
+library(brms)
+fit_a <- brm(mpg ~ wt + hp, data = mtcars, backend = "cmdstanr", seed = 1,
+             prior = flatcor_prior("flat_r"), stanvars = flatcor_stanvars_r_squared(),
+             iter = 11000, warmup = 1000, save_pars = save_pars(all = TRUE))
+fit_b <- brm(mpg ~ wt, data = mtcars, backend = "cmdstanr", seed = 1,
+             prior = flatcor_prior("flat_r"), stanvars = flatcor_stanvars_r_squared(),
+             iter = 11000, warmup = 1000, save_pars = save_pars(all = TRUE))
 
-## a model against the intercept-only model
-bayes_factor_models(mpg ~ wt + hp, mpg ~ 1, mtcars, seed = 1)
+## the Bayes factor between them
+bayes_factor(fit_a, fit_b)
 
-## estimation
-fit <- fit_regression(mpg ~ wt + hp, mtcars)
-fit
-loo(fit)
-pp_check(fit)
-
-## another prior
-bayes_factor_models(mpg ~ wt + hp, mpg ~ wt, mtcars, prior = "flat_r", seed = 1)
+## estimation: the coefficients, and each one's partial correlation
+fit_a
+posterior_summary(fit_a, variable = "partial_r")
+loo(fit_a)
+pp_check(fit_a)

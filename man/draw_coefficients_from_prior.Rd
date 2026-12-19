@@ -2,60 +2,49 @@
 % Please edit documentation in R/prior_draws.R
 \name{draw_coefficients_from_prior}
 \alias{draw_coefficients_from_prior}
-\title{Draw coefficient sets from one of the four priors}
+\title{Draw regression coefficients from a flat-correlation prior}
 \usage{
 draw_coefficients_from_prior(
   number_of_draws,
   predictor_covariance,
-  prior = "joint_partial_r"
+  prior = c("joint_partial_r", "independent_partial_r", "flat_r", "flat_r_squared")
 )
 }
 \arguments{
-\item{number_of_draws}{Number of coefficient sets.}
+\item{number_of_draws}{Number of draws.}
 
 \item{predictor_covariance}{Covariance matrix of the predictors.}
 
-\item{prior}{\code{"independent_partial_r"}, \code{"joint_partial_r"} (the
-default), \code{"flat_r"} or \code{"flat_r_squared"}.}
+\item{prior}{One of:
+\itemize{
+\item \code{"joint_partial_r"}: every valid correlation matrix of the outcome and
+the predictors equally likely; each partial correlation is flat.
+\item \code{"independent_partial_r"}: each partial correlation flat on its own.
+\item \code{"flat_r"}: the multiple correlation R flat.
+\item \code{"flat_r_squared"}: R-squared flat.
+}}
 }
 \value{
-A matrix with one coefficient set per row, with what each set was
-drawn from as attributes: \code{"R_squared"} and \code{"f_squared"}
-(one per row), \code{"direction"} (the unscaled direction, a matrix
-like the result; for \code{"independent_partial_r"} the coefficients
-themselves) and \code{"partial_r"} (each coefficient's partial
-correlation with the outcome, a matrix like the result).
+A matrix with a row per draw and a column per predictor. Attribute
+\code{"partial_r"} is a matrix of the same size with the partial correlations,
+and \code{"R_squared"} a vector with the R-squared of each draw.
 }
 \description{
-The prior as a recipe, in units of the noise (sigma = 1). The three
-R-squared ~ Beta(a, 1) priors (\code{"joint_partial_r"}, \code{"flat_r"} and
-\code{"flat_r_squared"}) share one recipe:
-\enumerate{
-\item P(total): draw the overall correlation R; Cohen's f^2 = R^2 / (1 - R^2).
-R^2 ~ Beta(a, 1), i.e. R = U^(1/(2a)) with U flat: a = k/2 for
-\code{"joint_partial_r"}, 1/2 for \code{"flat_r"} (R flat) and 1 for
-\code{"flat_r_squared"} (R^2 flat).
-\item P(combination | total): draw a direction with no preference in explained
-variance (normal draws with covariance solve(Sigma)).
-\item Scale each direction so its f^2 is exactly the drawn amount.
-}
+Draws from the priors of \code{\link[=flatcor_prior]{flatcor_prior()}} directly in R, without Stan or
+data. Use it to see what a prior implies, or to simulate from it.
 }
 \details{
-\code{"independent_partial_r"} has its own recipe, which does not go
-through the total:
-\enumerate{
-\item Draw each effect's partial correlation (with the outcome, given the
-other predictors) flat on its own: rho_j ~ U(-1, 1).
-\item What each predictor has that the others don't: its residual SD given
-the others, s_j = 1 / sqrt(diag(solve(Sigma))).
-\item Turn each rho_j into its coefficient: b_j = rho_j / (s_j sqrt(1 - rho_j^2))
-(sigma = 1).
-\item What this implies for the total: f^2 = b' Sigma b, R^2 = f^2 / (1 + f^2).
-For k > 1 this R^2 has no closed form and depends on Sigma; these
-draws are how to see it.
-}
+The coefficients are in units of the residual standard deviation (sigma = 1).
+
+\code{"joint_partial_r"}, \code{"flat_r"} and \code{"flat_r_squared"} draw
+R-squared ~ Beta(a, 1), with a = k/2, 1/2 and 1 for k predictors. It is divided
+over the predictors in a direction that is uniform in explained variance.
+
+\code{"independent_partial_r"} draws each partial correlation from Uniform(-1, 1).
+The R-squared this implies depends on the predictor covariance.
 }
 \examples{
-draws <- draw_coefficients_from_prior(1000, diag(3), prior = "joint_partial_r")
-r_squared <- rowSums(draws^2) / (1 + rowSums(draws^2))   # ~ Beta(3/2, 1)
+draws <- draw_coefficients_from_prior(1000, diag(3), prior = "flat_r")
+hist(sqrt(attr(draws, "R_squared")))
+hist(attr(draws, "partial_r")[, 1])
 }

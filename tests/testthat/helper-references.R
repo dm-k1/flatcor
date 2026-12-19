@@ -1,19 +1,11 @@
 ## Independent references for the whole-model Bayes factor against the
 ## intercept-only model: the prior as a mixture of g-priors
 ## (the paper, in preparation, appendix A, sections 7 and 8),
-## evaluated by integrate(). They share nothing with the package, which
-## estimates each marginal likelihood from its Stan model by bridge sampling.
+## evaluated by integrate(). They share nothing with the package: the
+## tests fit its priors with brms and compare the models by bridge sampling.
 ## A g-mixture exists for a <= k/2; for flat R the tests use the direction
 ## form at the end of this file, which is more precise than the B-mixture
 ## when Beta(1/2, (k - 1)/2) is sharp (large k).
-
-## The sample R-squared of outcome y on the columns of predictors (with an
-## intercept): 1 - residual sum of squares / total sum of squares, from R's
-## QR decomposition. The references below take it as their input.
-sample_r_squared <- function(y, predictors) {
-  residuals <- qr.resid(qr(cbind(1, predictors)), y)
-  1 - sum(residuals^2) / sum((y - mean(y))^2)
-}
 
 ## the g-prior Bayes factor for k predictors, on the log scale
 log_g_prior_bayes_factor <- function(g, r_squared, n, k) {
