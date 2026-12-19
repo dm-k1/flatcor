@@ -3,7 +3,7 @@
 ##  and three R-squared ~ Beta(a, 1) with a uniform direction
 ## =====================================================================
 ## With one predictor, Jeffreys' flat correlation is the only choice. With k
-## predictors, not everything can stay flat (flatcor-paper/docs/1_why_a_choice.md): keeping each
+## predictors, not everything can stay flat: keeping each
 ## partial correlation flat makes R-squared grow with k, keeping the total flat
 ## makes each partial correlation shrink with k. The options compared:
 ##
