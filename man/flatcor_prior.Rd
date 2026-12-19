@@ -49,7 +49,7 @@ model, by adding a \code{\link[brms:set_prior]{brms::set_prior()}}. A model with
 has no correlations, so it needs none of these functions.
 
 Besides the coefficients, the fit has the partial correlations, \code{partial_r}.
-Stan makes them from \code{independent_partial_r}, or from \code{R_raw} and \code{z}.
+Stan makes them from \code{independent_partial_r}, or from \code{R_raw} and \code{direction}.
 }
 \examples{
 \dontrun{

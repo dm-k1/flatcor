@@ -2,15 +2,15 @@
 
 - flatcor is now a plug-in for brms. `flatcor_prior()` gives `brms::brm()` the
   prior, and `flatcor_stanvars_independent()` or `flatcor_stanvars_r_squared()`
-  the Stan code that goes with it.
+  the Stan code that goes with it. `flatcor_brm()` is `brms::brm()` with both
+  filled in.
 - flatcor's own Stan model is removed, with everything built on it:
   `fit_regression()` and its print, `loo()` and `pp_check()` methods,
   `compile_stan_model()`, `flatcor_model()`, `flatcor_density()`,
-  `flatcor_stan_file()` and `flatcor_stan_data()`. Use `brms::brm()` and the
-  methods of its fits.
-- `bayes_factor_models()` is removed. Fit the models with `brms::brm()` and
-  compare them with `brms::bayes_factor()`. For many comparisons,
-  `bayes_factor_fits()` from dmk avoids compiling each model again.
+  `flatcor_stan_file()` and `flatcor_stan_data()`. Use `flatcor_brm()` and the
+  methods of brms fits.
+- `bayes_factor_models()` is removed. Fit the models with `flatcor_brm()` and
+  compare them with `brms::bayes_factor()`.
 - `draw_coefficients_from_prior()` no longer gives a message when it uses the
   default prior. Its draws have the attributes `partial_r` and `R_squared`;
   `f_squared` and `direction` are removed.

@@ -23,20 +23,11 @@ my_data$y  <- 0.3 * my_data$x1 + 0.2 * my_data$x2 + rnorm(sample_size)
 my_data$x4 <- rnorm(sample_size)
 
 ## ---- 2. Estimation ---------------------------------------------------
-## iter and save_pars are for the Bayes factors of section 3; for estimation
-## alone brm()'s defaults do
+## iter is for the Bayes factors of section 3; for estimation alone brm()'s
+## default does
 fit_model <- function(formula, prior) {
-  ## a model without predictors has no partial correlations, so no flatcor prior
-  has_predictors <- length(attr(terms(formula), "term.labels")) > 0
-  stanvars <- if (prior == "independent_partial_r") {
-    flatcor_stanvars_independent()
-  } else {
-    flatcor_stanvars_r_squared()
-  }
-  brm(formula, data = my_data, backend = "cmdstanr", seed = 1, refresh = 0,
-      prior = if (has_predictors) flatcor_prior(prior),
-      stanvars = if (has_predictors) stanvars,
-      iter = 11000, warmup = 1000, save_pars = save_pars(all = TRUE))
+  flatcor_brm(formula, data = my_data, prior = prior, iter = 11000, warmup = 1000,
+              backend = "cmdstanr", seed = 1, refresh = 0)
 }
 ## The same model with each prior
 priors <- c("independent_partial_r", "joint_partial_r", "flat_r", "flat_r_squared")
