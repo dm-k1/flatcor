@@ -1,0 +1,44 @@
+# Workflow derived from https://github.com/r-lib/actions/tree/v2/examples
+# Need help debugging build failures? Start at https://github.com/r-lib/actions#where-to-find-help
+#
+# R CMD check without the suggested packages, so without the tests that fit a
+# model. Those run in tests.yaml.
+on:
+  # Run by ci.yaml on pull requests and pushes to main, when needed
+  workflow_call:
+  workflow_dispatch:
+
+name: R-CMD-check.yaml
+
+permissions:
+  contents: read
+
+jobs:
+  R-CMD-check:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      R_KEEP_PKG_SOURCE: yes
+      _R_CHECK_FORCE_SUGGESTS_: false
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: r-lib/actions/setup-r@v2
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          dependencies: '"hard"'
+          extra-packages: any::rcmdcheck, any::roxygen2, any::testthat
+          needs: check
+
+      - name: Docs are up to date
+        run: |
+          Rscript -e 'roxygen2::roxygenise()'
+          git diff --exit-code -- man NAMESPACE || (echo "::error::Run devtools::document() and commit the result" && exit 1)
+
+      - uses: r-lib/actions/check-r-package@v2
+        env:
+          NOT_CRAN: false
+        with:
+          args: 'c("--no-manual", "--as-cran")'
+          error-on: '"warning"'

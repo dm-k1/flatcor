@@ -19,6 +19,7 @@ Description: Objective priors for Bayes factors and estimation in linear
     <https://github.com/dm-k1/flatcor-simulation-studies>.
 License: MIT + file LICENSE
 Encoding: UTF-8
+Language: en-GB
 Roxygen: list(markdown = TRUE)
 Depends: R (>= 4.3)
 Imports:

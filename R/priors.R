@@ -62,6 +62,7 @@
 #'   - `"flat_r_squared"`: R-squared flat.
 #' @return `flatcor_prior()` gives a brms prior, the other two the Stan code that
 #'   goes with it.
+#' @family flat-correlation priors
 #' @examples
 #' \dontrun{
 #' brms::brm(mpg ~ wt + hp, data = mtcars,
@@ -78,20 +79,37 @@
 #'           stanvars = flatcor_stanvars_r_squared())
 #' }
 #' @export
-flatcor_prior <- function(prior = c("joint_partial_r", "independent_partial_r",
-                                    "flat_r", "flat_r_squared")) {
+flatcor_prior <- function(
+  prior = c(
+    "joint_partial_r",
+    "independent_partial_r",
+    "flat_r",
+    "flat_r_squared"
+  )
+) {
   prior <- match.arg(prior)
   ## 0.5 * Kc and not Kc / 2.0: brms shortens that to Kc/2, which Stan rounds down
-  partial_f <- switch(prior,
+  partial_f <- switch(
+    prior,
     independent_partial_r = "from_each(independent_partial_r)",
-    joint_partial_r       = "from_total(0.5 * Kc, R_raw, direction, root, residual_sd)",
-    flat_r                = "from_total(0.5, R_raw, direction, root, residual_sd)",
-    flat_r_squared        = "from_total(1, R_raw, direction, root, residual_sd)"
+    joint_partial_r = "from_total(0.5 * Kc, R_raw, direction, root, residual_sd)",
+    flat_r = "from_total(0.5, R_raw, direction, root, residual_sd)",
+    flat_r_squared = "from_total(1, R_raw, direction, root, residual_sd)"
   )
   ## Equal to 1. It comes first, so with the wrong stanvars Stan's error is about
   ## this name
-  stanvars <- if (prior == "independent_partial_r") "independent" else "r_squared"
-  b <- paste0("to_b(needs_flatcor_stanvars_", stanvars, "() * ", partial_f, ", residual_sd, sigma)")
+  stanvars <- if (prior == "independent_partial_r") {
+    "independent"
+  } else {
+    "r_squared"
+  }
+  b <- paste0(
+    "to_b(needs_flatcor_stanvars_",
+    stanvars,
+    "() * ",
+    partial_f,
+    ", residual_sd, sigma)"
+  )
   brms::set_prior(paste0("constant(", b, ", broadcast = FALSE)"), class = "b")
 }
 
@@ -103,15 +121,24 @@ flatcor_prior <- function(prior = c("joint_partial_r", "independent_partial_r",
 #' @export
 flatcor_stanvars_independent <- function() {
   conversion() +
-    brms::stanvar(block = "functions", scode = "
+    brms::stanvar(
+      block = "functions",
+      scode = "
   real needs_flatcor_stanvars_independent() { return 1; }
   vector from_each(vector independent_partial_r) {
     return independent_partial_r ./ sqrt(1 - square(independent_partial_r));
-  }") +
-    brms::stanvar(block = "parameters", scode = "
-  vector<lower=-1, upper=1>[Kc] independent_partial_r;") +
-    brms::stanvar(block = "model", scode = "
-  target += -Kc * log2();  // density 1/2 for each")
+  }"
+    ) +
+    brms::stanvar(
+      block = "parameters",
+      scode = "
+  vector<lower=-1, upper=1>[Kc] independent_partial_r;"
+    ) +
+    brms::stanvar(
+      block = "model",
+      scode = "
+  target += -Kc * log2();  // density 1/2 for each"
+    )
 }
 
 ## R-squared ~ Beta(shape, 1), split over the predictors in a uniform direction.
@@ -126,7 +153,9 @@ flatcor_stanvars_independent <- function() {
 #' @export
 flatcor_stanvars_r_squared <- function() {
   conversion() +
-    brms::stanvar(block = "functions", scode = "
+    brms::stanvar(
+      block = "functions",
+      scode = "
   real needs_flatcor_stanvars_r_squared() { return 1; }
   vector from_total(real shape, real R_raw, vector direction, matrix root, vector residual_sd) {
     int K = rows(residual_sd);
@@ -137,17 +166,28 @@ flatcor_stanvars_r_squared <- function() {
   }
   real length_density(real r, real rc, array[] real theta, array[] real x_r, array[] int K) {
     return exp((K[1] - 1) * log(r) - 0.5 * square((r - 1) / 0.1));
-  }") +
-    brms::stanvar(block = "tdata", position = "end", scode = "
+  }"
+    ) +
+    brms::stanvar(
+      block = "tdata",
+      position = "end",
+      scode = "
   // what makes the density of direction integrate to 1: sphere surface times length
   real log_direction_constant = log2() + Kc / 2.0 * log(pi()) - lgamma(Kc / 2.0)
-    + log(integrate_1d(length_density, 0, positive_infinity(), {0.0}, {0.0}, {Kc}, 1e-10));") +
-    brms::stanvar(block = "parameters", scode = "
+    + log(integrate_1d(length_density, 0, positive_infinity(), {0.0}, {0.0}, {Kc}, 1e-10));"
+    ) +
+    brms::stanvar(
+      block = "parameters",
+      scode = "
   real<lower=(Kc > 1 ? 0 : -1), upper=1> R_raw;
-  vector[Kc] direction;  // only where it points matters; its length is thrown away") +
-    brms::stanvar(block = "model", scode = "
+  vector[Kc] direction;  // only where it points matters; its length is thrown away"
+    ) +
+    brms::stanvar(
+      block = "model",
+      scode = "
   if (Kc > 1) target += -0.5 * square((norm2(direction) - 1) / 0.1) - log_direction_constant;
-  else target += -log2() + std_normal_lpdf(direction);  // R_raw flat on (-1, 1), direction unused")
+  else target += -log2() + std_normal_lpdf(direction);  // R_raw flat on (-1, 1), direction unused"
+    )
 }
 
 
@@ -164,19 +204,33 @@ flatcor_stanvars_r_squared <- function() {
 ## Neither this code nor from_total() divides a vector or matrix by a number:
 ## rstan 2.39 does not compile that on Linux (stan-dev/rstan issue 1204).
 conversion <- function() {
-  brms::stanvar(block = "functions", scode = "
+  brms::stanvar(
+    block = "functions",
+    scode = "
   vector to_b(vector partial_f, vector residual_sd, real sigma) {
     return sigma * partial_f ./ residual_sd;
-  }") +
-    brms::stanvar(block = "tdata", position = "end", scode = "
+  }"
+  ) +
+    brms::stanvar(
+      block = "tdata",
+      position = "end",
+      scode = "
   // An error on the next line? A model without predictors needs no stanvars
   matrix[Kc, Kc] root = sqrt(N) * inverse(qr_thin_R(Xc));
   vector[Kc] residual_sd;
-  for (j in 1:Kc) residual_sd[j] = 1 / norm2(root[j]);") +
-    brms::stanvar(block = "tparameters", position = "end", scode = "
+  for (j in 1:Kc) residual_sd[j] = 1 / norm2(root[j]);"
+    ) +
+    brms::stanvar(
+      block = "tparameters",
+      position = "end",
+      scode = "
   // An error on the next line? Then brm() also needs prior = flatcor_prior(...)
-  b = 1 * b;") +
-    brms::stanvar(block = "genquant", scode = "
+  b = 1 * b;"
+    ) +
+    brms::stanvar(
+      block = "genquant",
+      scode = "
   vector[Kc] partial_f = b .* residual_sd / sigma;
-  vector[Kc] partial_r = partial_f ./ sqrt(1 + square(partial_f));")
+  vector[Kc] partial_r = partial_f ./ sqrt(1 + square(partial_f));"
+    )
 }
