@@ -132,7 +132,7 @@ flatcor_stanvars_r_squared <- function() {
     int K = rows(residual_sd);
     real R = (R_raw < 0 ? -1 : 1) * pow(abs(R_raw), 1 / (2 * shape));
     vector[K] unit_direction = rep_vector(1, K);
-    if (K > 1) unit_direction = direction / norm2(direction);
+    if (K > 1) unit_direction = inv(norm2(direction)) * direction;
     return R / sqrt(1 - square(R)) * residual_sd .* (root * unit_direction);
   }
   real length_density(real r, real rc, array[] real theta, array[] real x_r, array[] int K) {
@@ -161,6 +161,8 @@ flatcor_stanvars_r_squared <- function() {
 ## silently do nothing.
 ## It comes first in both stanvars, so that a model without predictors stops at
 ## `root`, where the comment says what to do.
+## Neither this code nor from_total() divides a vector or matrix by a number:
+## rstan 2.39 does not compile that on Linux (stan-dev/rstan issue 1204).
 conversion <- function() {
   brms::stanvar(block = "functions", scode = "
   vector to_b(vector partial_f, vector residual_sd, real sigma) {
@@ -168,7 +170,7 @@ conversion <- function() {
   }") +
     brms::stanvar(block = "tdata", position = "end", scode = "
   // An error on the next line? A model without predictors needs no stanvars
-  matrix[Kc, Kc] root = inverse(qr_thin_R(Xc) / sqrt(N));
+  matrix[Kc, Kc] root = sqrt(N) * inverse(qr_thin_R(Xc));
   vector[Kc] residual_sd;
   for (j in 1:Kc) residual_sd[j] = 1 / norm2(root[j]);") +
     brms::stanvar(block = "tparameters", position = "end", scode = "
