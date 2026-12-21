@@ -67,3 +67,9 @@ brms::brm(mpg ~ wt + hp, data = mtcars,
           stanvars = flatcor_stanvars_r_squared())
 }
 }
+\seealso{
+Other flat-correlation priors:
+\code{\link[=draw_coefficients_from_prior]{draw_coefficients_from_prior()}},
+\code{\link[=flatcor_brm]{flatcor_brm()}}
+}
+\concept{flat-correlation priors}
