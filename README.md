@@ -1,7 +1,16 @@
 <!-- README.md is made from README.Rmd: edit README.Rmd or
-     inst/examples/quick_start.R, then run knitr::knit("README.Rmd") -->
+     inst/examples/quick_start.R, then install the package
+     (for its citation) and run knitr::knit("README.Rmd") -->
 
 # flatcor
+
+<!-- badges: start -->
+[![CI](https://github.com/dm-k1/flatcor/actions/workflows/ci.yaml/badge.svg)](https://github.com/dm-k1/flatcor/actions/workflows/ci.yaml)
+[![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
+<!-- badges: end -->
+
+> This is a personal, experimental package, written for my own research. Anything
+> in it can change without notice, so I don't recommend it for your own work yet.
 
 Objective Bayes factors and estimation for linear regression, with priors
 that extend Jeffreys' flat correlation to several predictors.
@@ -110,6 +119,36 @@ compile, and the error names the right one. A model without predictors takes nei
 devtools::test()
 ```
 
+## Citation
+
+
+``` r
+citation("flatcor")
+```
+
+```
+To cite package 'flatcor' in publications use:
+
+  Kloppenburg D (2026). _flatcor: Objective Bayes for Linear Regression
+  with Flat Correlations_. R package version 2.2.0.9000,
+  <https://github.com/dm-k1/flatcor>.
+
+A BibTeX entry for LaTeX users is
+
+  @Manual{,
+    title = {flatcor: Objective Bayes for Linear Regression with Flat Correlations},
+    author = {D.M. Kloppenburg},
+    year = {2026},
+    note = {R package version 2.2.0.9000},
+    url = {https://github.com/dm-k1/flatcor},
+  }
+```
+
 ## License
 
 MIT, D.M. Kloppenburg.
+
+## AI statement
+
+I used Claude (Claude Code) to help write, test and review the code and the
+documentation. I checked and tested every change before it was merged.

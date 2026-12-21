@@ -1,8 +1,9 @@
 Package: flatcor
 Title: Objective Bayes for Linear Regression with Flat Correlations
 Version: 2.2.0.9000
+Date: 2026-12-21
 Authors@R:
-    person("D.M.", "Kloppenburg", email = "192165061+dm-k1@users.noreply.github.com",
+    person("D.M.", "Kloppenburg", email = "dm.kloppenburg@outlook.com",
            role = c("aut", "cre"))
 Description: Objective priors for Bayes factors and estimation in linear
     regression that extend Jeffreys' flat correlation to several

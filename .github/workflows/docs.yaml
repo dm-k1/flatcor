@@ -19,12 +19,14 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          packages: any::knitr, any::spelling
+          dependencies: '"hard"'
+          # local::. is flatcor itself: the README shows its citation
+          extra-packages: any::knitr, any::spelling, local::.
 
       - name: README.md is up to date
         run: |
           Rscript -e 'knitr::knit("README.Rmd", "README.md", quiet = TRUE)'
-          git diff --exit-code -- README.md || (echo "::error::Run knitr::knit(\"README.Rmd\") and commit README.md" && exit 1)
+          git diff --exit-code -- README.md || (echo "::error::Install flatcor, run knitr::knit(\"README.Rmd\") and commit README.md" && exit 1)
 
       - name: Spelling
         run: |
