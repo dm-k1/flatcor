@@ -6,6 +6,8 @@
 #   check    R CMD check, without the tests that fit a model (a few minutes)
 #   tests    every test and the README's examples (inst/examples/quick_start.R),
 #            with CmdStan (cached after the first run) and rstan
+#
+# ci-ok sums them up: it is the one check main requires before a merge.
 name: Check
 
 on:
@@ -103,3 +105,15 @@ jobs:
         shell: Rscript {0}
       - name: Run the README's examples
         run: Rscript inst/examples/quick_start.R
+
+  ci-ok:
+    needs: [lint, check, tests]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every check passed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          echo "::error::A check failed or was cancelled: see the jobs above"
+          exit 1
+      - run: echo "All checks passed"
