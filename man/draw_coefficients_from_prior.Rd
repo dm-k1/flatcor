@@ -48,3 +48,9 @@ draws <- draw_coefficients_from_prior(1000, diag(3), prior = "flat_r")
 hist(sqrt(attr(draws, "R_squared")))
 hist(attr(draws, "partial_r")[, 1])
 }
+\seealso{
+Other flat-correlation priors:
+\code{\link[=flatcor_brm]{flatcor_brm()}},
+\code{\link[=flatcor_prior]{flatcor_prior()}}
+}
+\concept{flat-correlation priors}

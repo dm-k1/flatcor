@@ -1,7 +1,8 @@
 # flatcor's tests
 
-The test files are numbered in the order to read them: first the priors'
-Stan code, then their draws, their Bayes factors in brms, and the wrapper.
+Each test file is named after the file in `R/` it tests. The sections below are
+in the order to read them: first the priors' Stan code, then their draws, their
+Bayes factors in brms, and the wrapper.
 
 The four priors are `independent_partial_r`, `joint_partial_r` (the default),
 `flat_r` and `flat_r_squared`.
@@ -10,9 +11,8 @@ The four priors are `independent_partial_r`, `joint_partial_r` (the default),
 
 | GitHub CI job | What it runs |
 |---|---|
-| `check` | R CMD check, without the tests that fit a model (`helper-skips.R`). |
+| `R-CMD-check` | R CMD check, without the tests that fit a model (`helper-skips.R`). |
 | `tests` | Every test, with CmdStan and rstan. |
-| `lint` | lintr |
 
 ## Helpers
 
@@ -22,7 +22,7 @@ The four priors are `independent_partial_r`, `joint_partial_r` (the default),
   is more precise when k is large.
 - `helper-skips.R` decides when the tests that fit a model skip themselves.
 
-## 1. `test-1-priors.R`: the Stan code for brms
+## 1. `test-priors.R`: the Stan code for brms
 
 Nothing is compiled or sampled here: Stan only checks the code.
 
@@ -33,7 +33,7 @@ Nothing is compiled or sampled here: Stan only checks the code.
 | 1.3 | stanvars without flatcor_prior() do not compile, and the error says so |
 | 1.4 | joint_partial_r is the default, and an unknown prior is refused |
 
-## 2. `test-2-prior-draws.R`: the priors are what their names say
+## 2. `test-prior_draws.R`: the priors are what their names say
 
 These use the recipe in R, `draw_coefficients_from_prior()`.
 
@@ -50,7 +50,7 @@ These use the recipe in R, `draw_coefficients_from_prior()`.
 Test 2.4 takes the textbook partial correlation from the precision matrix of
 (y, x). Test 2.7 links the recipe to the Stan code, for all four priors.
 
-## 3. `test-3-bayes-factor.R`: the priors' Bayes factors in brms
+## 3. `test-priors_bayes_factor.R`: the priors' Bayes factors in brms
 
 A wrong constant in the Stan code of a prior leaves the posterior as it is and
 changes only the Bayes factor, so only these tests would find it. The marginal
@@ -70,9 +70,10 @@ four checks together:
 - Bridge sampling is the same code for every prior (3.1 for the others).
 - With one predictor its marginal likelihood equals that of `flat_r` (3.2).
 
-## 4. `test-4-brm.R`: the wrapper around `brms::brm()`
+## 4. `test-brm.R`: the wrapper around `brms::brm()`
 
-Nothing is compiled or sampled here. Test 3 fits its models with the wrapper.
+Nothing is compiled or sampled here. The Bayes factor tests
+fit their models with the wrapper.
 
 | # | Test |
 |---|---|

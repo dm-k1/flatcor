@@ -53,3 +53,9 @@ fit_without_hp <- flatcor_brm(mpg ~ wt, data = mtcars, prior = "flat_r")
 brms::bayes_factor(fit, fit_without_hp)
 }
 }
+\seealso{
+Other flat-correlation priors:
+\code{\link[=draw_coefficients_from_prior]{draw_coefficients_from_prior()}},
+\code{\link[=flatcor_prior]{flatcor_prior()}}
+}
+\concept{flat-correlation priors}

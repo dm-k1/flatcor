@@ -18,6 +18,7 @@
 #' @return A matrix with a row per draw and a column per predictor. Attribute
 #'   `"partial_r"` is a matrix of the same size with the partial correlations,
 #'   and `"R_squared"` a vector with the R-squared of each draw.
+#' @family flat-correlation priors
 #' @examples
 #' draws <- draw_coefficients_from_prior(1000, diag(3), prior = "flat_r")
 #' hist(sqrt(attr(draws, "R_squared")))

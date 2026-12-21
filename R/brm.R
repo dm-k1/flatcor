@@ -16,6 +16,7 @@
 #'   [brms::bayes_factor()] needs.
 #' @param ... Anything else for [brms::brm()], such as `iter`, `cores` or `backend`.
 #' @return A `brmsfit`.
+#' @family flat-correlation priors
 #' @examples
 #' \dontrun{
 #' fit <- flatcor_brm(mpg ~ wt + hp, data = mtcars, prior = "flat_r")
