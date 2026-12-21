@@ -18,14 +18,11 @@ prior; the other three are one family, *R*² ~ Beta(*a*, 1) with a uniform direc
 | `"flat_r"`                   | Beta(½, 1)      | the multiple correlation *R*                             |
 | `"flat_r_squared"`           | Beta(1, 1)       | *R*²                                                    |
 
-One Stan model does everything, for all four priors: the posterior for
-estimation, and the Bayes factor between any two linear models, from each
-model's marginal likelihood estimated by bridge sampling
-([bridgesampling](https://cran.r-project.org/package=bridgesampling)). The
+The priors plug into [brms](https://paulbuerkner.com/brms/), which fits the model
+and gives the Bayes factor between any two linear models, by bridge sampling. The
 default is joint flat partial r. The validation of the priors side by side
-is in [dm-k1/flatcor-simulation-studies](https://github.com/dm-k1/flatcor-simulation-studies);
-the argument for them, and the paper, in
-[dm-k1/flatcor-paper](https://github.com/dm-k1/flatcor-paper).
+is in [dm-k1/flatcor-simulation-studies](https://github.com/dm-k1/flatcor-simulation-studies).
+A paper with the argument for them is in preparation.
 
 ## Install
 
@@ -33,80 +30,65 @@ the argument for them, and the paper, in
 remotes::install_github("dm-k1/flatcor")
 ```
 
-Everything needs Stan. There are two backends:
-
-- [cmdstanr](https://mc-stan.org/cmdstanr/) with CmdStan installed (the
-  default whenever CmdStan is found; the validation used it). Its Bayes
-  factors take the model's log density from
-  [BridgeStan](https://roualdes.github.io/bridgestan/), so they also need the
-  bridgestan package:
-  `install.packages("bridgestan", repos = "https://r-multiverse.r-universe.dev")`.
-  The first build downloads BridgeStan's C++ sources to `~/.bridgestan`.
-- rstan (the fallback when CmdStan is not installed, or with
-  `backend = "rstan"`), which installs from CRAN without a separate CmdStan
-  and needs no BridgeStan.
-
-Use one of the two per R session: once rstan is loaded, cmdstanr cannot
-compute Bayes factors in that session.
+brms needs Stan. It comes with rstan. The examples below sample with
+[cmdstanr](https://mc-stan.org/cmdstanr/), which needs CmdStan installed; leave out
+`backend = "cmdstanr"` to use rstan.
 
 ## Use
+
+`flatcor_brm()` is `brms::brm()` with one of the four priors. It gives an ordinary
+brms fit, so everything brms does with a fit works:
 
 
 ``` r
 library(flatcor)
 
-## the Bayes factor between any two linear models, nested or not
-bayes_factor_models(mpg ~ wt + hp, mpg ~ wt, mtcars, seed = 1)
+## two models with the same prior, fitted with brms
+library(brms)
+fit_a <- flatcor_brm(mpg ~ wt + hp, data = mtcars, prior = "flat_r",
+                     iter = 11000, warmup = 1000, backend = "cmdstanr", seed = 1)
+fit_b <- flatcor_brm(mpg ~ wt, data = mtcars, prior = "flat_r",
+                     iter = 11000, warmup = 1000, backend = "cmdstanr", seed = 1)
 
-## a model against the intercept-only model
-bayes_factor_models(mpg ~ wt + hp, mpg ~ 1, mtcars, seed = 1)
+## the Bayes factor between them
+bayes_factor(fit_a, fit_b)
 
-## estimation
-fit <- fit_regression(mpg ~ wt + hp, mtcars)
-fit
-loo(fit)
-pp_check(fit)
-
-## another prior
-bayes_factor_models(mpg ~ wt + hp, mpg ~ wt, mtcars, prior = "flat_r", seed = 1)
+## estimation: the coefficients, and each one's partial correlation
+fit_a
+posterior_summary(fit_a, variable = "partial_r")
+loo(fit_a)
+pp_check(fit_a)
 ```
 
-A Bayes factor is an estimate with a Monte Carlo error, which is printed with
-it (bridgesampling's approximate error of the log Bayes factor). That error
-can be optimistic; running again with other seeds shows the spread directly.
-Following the bridgesampling authors, each model gets ten times the draws used
-for estimation, and models up to about 90 predictors stay within the sizes
-they have shown it to work for.
+The intercept and sigma keep brms's own priors; `other_priors` changes them. Other
+arguments go to `brm()`.
 
-Without `prior =` the functions use joint flat partial r and say so once per
-session. Rows with a missing value in a variable of the formula are left out,
-with a warning that gives the sample size used. A worked example on one
-dataset, start to finish: `system.file("examples", "example.R", package = "flatcor")`.
+A Bayes factor is an estimate with a Monte Carlo error.
+`bridgesampling::error_measures(bridge_sampler(fit_a))` approximates it for one
+model. That error can be optimistic; running again with other seeds shows the
+spread directly. Following the bridgesampling authors, give each model ten times
+the draws used for estimation. Models up to about 90 predictors stay within the
+sizes they have shown it to work for.
 
-## Results, builds and parallel work
+A worked example on one dataset, start to finish:
+`system.file("examples", "example.R", package = "flatcor")`.
 
-Nothing flatcor computes is thrown away. `fit_regression()` returns, besides
-the draws, the backend's fit, the sampler's diagnostics per chain, the
-seconds, the seed and the data Stan got. `bayes_factor_models()` returns the
-Bayes factor, its log and error, and per model (`$models$a`, `$models$b`) the
-log marginal likelihood, bridge sampling's details, the sampler's diagnostics
-and a summary of every Stan variable; `keep_fits = TRUE` also keeps the Stan
-fits. See the help pages for the full lists.
+`draw_coefficients_from_prior()` draws coefficients from the same priors in R,
+without Stan, for example to plot a prior or to simulate from it.
 
-The Stan model (`flatcor_model()`) and its log density (`flatcor_density()`)
-are built once and kept as files in a cache folder, one per flatcor version
-(`options(flatcor.cache = )` or `cache =` chooses it), so every later R
-session or process finds them. For parallel workers, build both first and let
-the workers share the cache:
+### With `brm()` itself
+
+`flatcor_brm()` fills in two arguments of `brm()`, the prior and the Stan code that
+goes with it:
 
 ```r
-options(flatcor.cache = "path/to/cache")
-flatcor_model()
-flatcor_density()   # cmdstanr only
+brm(mpg ~ wt + hp, data = mtcars,
+    prior = flatcor_prior("flat_r"), stanvars = flatcor_stanvars_r_squared())
 ```
 
-With cmdstanr, each fit's temporary files are deleted once it is read into
-memory.
+`"independent_partial_r"` goes with `flatcor_stanvars_independent()`, the other three
+with `flatcor_stanvars_r_squared()`. With the wrong one the model does not
+compile, and the error names the right one. A model without predictors takes neither.
 
 ## Tests
 

@@ -1,105 +1,72 @@
-## =====================================================================
-##  The prior as a recipe
-## =====================================================================
-
-#' Draw coefficient sets from one of the four priors
+#' Draw regression coefficients from a flat-correlation prior
 #'
-#' The prior as a recipe, in units of the noise (sigma = 1). The three
-#' R-squared ~ Beta(a, 1) priors (\code{"joint_partial_r"}, \code{"flat_r"} and
-#' \code{"flat_r_squared"}) share one recipe:
-#' 1. P(total): draw the overall correlation R; Cohen's f^2 = R^2 / (1 - R^2).
-#'    R^2 ~ Beta(a, 1), i.e. R = U^(1/(2a)) with U flat: a = k/2 for
-#'    \code{"joint_partial_r"}, 1/2 for \code{"flat_r"} (R flat) and 1 for
-#'    \code{"flat_r_squared"} (R^2 flat).
-#' 2. P(combination | total): draw a direction with no preference in explained
-#'    variance (normal draws with covariance solve(Sigma)).
-#' 3. Scale each direction so its f^2 is exactly the drawn amount.
+#' Draws from the priors of [flatcor_prior()] directly in R, without Stan or
+#' data. Use it to see what a prior implies, or to simulate from it.
 #'
-#' \code{"independent_partial_r"} has its own recipe, which does not go
-#' through the total:
-#' 1. Draw each effect's partial correlation (with the outcome, given the
-#'    other predictors) flat on its own: rho_j ~ U(-1, 1).
-#' 2. What each predictor has that the others don't: its residual SD given
-#'    the others, s_j = 1 / sqrt(diag(solve(Sigma))).
-#' 3. Turn each rho_j into its coefficient: b_j = rho_j / (s_j sqrt(1 - rho_j^2))
-#'    (sigma = 1).
-#' 4. What this implies for the total: f^2 = b' Sigma b, R^2 = f^2 / (1 + f^2).
-#'    For k > 1 this R^2 has no closed form and depends on Sigma; these
-#'    draws are how to see it.
-#' @param number_of_draws Number of coefficient sets.
+#' The coefficients are in units of the residual standard deviation (sigma = 1).
+#'
+#' `"joint_partial_r"`, `"flat_r"` and `"flat_r_squared"` draw
+#' R-squared ~ Beta(a, 1), with a = k/2, 1/2 and 1 for k predictors. It is divided
+#' over the predictors in a direction that is uniform in explained variance.
+#'
+#' `"independent_partial_r"` draws each partial correlation from Uniform(-1, 1).
+#' The R-squared this implies depends on the predictor covariance.
+#'
+#' @param number_of_draws Number of draws.
 #' @param predictor_covariance Covariance matrix of the predictors.
-#' @param prior \code{"independent_partial_r"}, \code{"joint_partial_r"} (the
-#'   default), \code{"flat_r"} or \code{"flat_r_squared"}.
-#' @return A matrix with one coefficient set per row, with what each set was
-#'   drawn from as attributes: \code{"R_squared"} and \code{"f_squared"}
-#'   (one per row), \code{"direction"} (the unscaled direction, a matrix
-#'   like the result; for \code{"independent_partial_r"} the coefficients
-#'   themselves) and \code{"partial_r"} (each coefficient's partial
-#'   correlation with the outcome, a matrix like the result).
+#' @inheritParams flatcor_prior
+#' @return A matrix with a row per draw and a column per predictor. Attribute
+#'   `"partial_r"` is a matrix of the same size with the partial correlations,
+#'   and `"R_squared"` a vector with the R-squared of each draw.
 #' @examples
-#' draws <- draw_coefficients_from_prior(1000, diag(3), prior = "joint_partial_r")
-#' r_squared <- rowSums(draws^2) / (1 + rowSums(draws^2))   # ~ Beta(3/2, 1)
+#' draws <- draw_coefficients_from_prior(1000, diag(3), prior = "flat_r")
+#' hist(sqrt(attr(draws, "R_squared")))
+#' hist(attr(draws, "partial_r")[, 1])
 #' @export
 draw_coefficients_from_prior <- function(number_of_draws, predictor_covariance,
-                                         prior = "joint_partial_r") {
-  prior <- check_prior(prior, defaulted = missing(prior))
-  draws <- if (prior_is_independent(prior)) {
-    draw_from_independent_partial_r(number_of_draws, predictor_covariance)
-  } else {
-    draw_from_joint_family(number_of_draws, predictor_covariance, prior)
-  }
-  # each coefficient's partial correlation: rho_j = b_j s_j / sqrt(1 + (b_j s_j)^2)
-  residual_sd <- 1 / sqrt(diag(solve(predictor_covariance)))
-  scaled_effects <- sweep(draws, 2, residual_sd, "*")
-  attr(draws, "partial_r") <- scaled_effects / sqrt(1 + scaled_effects^2)
-  draws
-}
-
-## The recipe of the three R-squared ~ Beta(a, 1) priors (R-squared ~ Beta(a, 1), uniform
-## direction), steps 1 to 3 above.
-draw_from_joint_family <- function(number_of_draws, predictor_covariance, prior) {
-  number_of_predictors <- ncol(predictor_covariance)
-  shape <- prior_shape(prior, number_of_predictors)
-  overall_correlation <- runif(number_of_draws, min = 0, max = 1)^(1 / (2 * shape))
-  f_squared  <- overall_correlation^2 / (1 - overall_correlation^2)
-  directions <- MASS::mvrnorm(number_of_draws, mu = rep(0, number_of_predictors),
-                              Sigma = solve(predictor_covariance))
-  # keep a matrix when k = 1
-  directions <- matrix(directions, number_of_draws, number_of_predictors)
-  f_squared_of_direction <- rowSums((directions %*% predictor_covariance) * directions)
-  coefficients <- sqrt(f_squared / f_squared_of_direction) * directions
-  structure(coefficients, R_squared = overall_correlation^2, f_squared = f_squared,
-            direction = directions)
-}
-
-## The recipe of independent_partial_r, steps 1 to 4 above.
-draw_from_independent_partial_r <- function(number_of_draws, predictor_covariance) {
-  number_of_predictors <- ncol(predictor_covariance)
-
-  # step 1: each effect's partial correlation, flat on its own
-  partial_correlations <- matrix(
-    runif(number_of_draws * number_of_predictors, min = -1, max = 1),
-    number_of_draws,
-    number_of_predictors
+                                         prior = c("joint_partial_r", "independent_partial_r",
+                                                   "flat_r", "flat_r_squared")) {
+  prior <- match.arg(prior)
+  k <- ncol(predictor_covariance)
+  coefficients <- switch(prior,
+    independent_partial_r = draw_from_each(number_of_draws, predictor_covariance),
+    joint_partial_r       = draw_from_total(number_of_draws, predictor_covariance, shape = k / 2),
+    flat_r                = draw_from_total(number_of_draws, predictor_covariance, shape = 1 / 2),
+    flat_r_squared        = draw_from_total(number_of_draws, predictor_covariance, shape = 1)
   )
-
-  # step 2: what each predictor has that the others don't
-  residual_sd <- 1 / sqrt(diag(solve(predictor_covariance)))
-
-  # step 3: each partial correlation to its coefficient (sigma = 1)
-  coefficients <- sweep(
-    partial_correlations / sqrt(1 - partial_correlations^2),
-    2,
-    residual_sd,
-    "/"
-  )
-
-  # step 4: what this implies for the total
-  f_squared <- rowSums((coefficients %*% predictor_covariance) * coefficients)
+  partial_f <- sweep(coefficients, 2, residual_sd(predictor_covariance), "*")
+  f_squared <- explained_variance(coefficients, predictor_covariance)
   structure(
     coefficients,
-    R_squared = f_squared / (1 + f_squared),
-    f_squared = f_squared,
-    direction = coefficients
+    partial_r = partial_f / sqrt(1 + partial_f^2),
+    R_squared = f_squared / (1 + f_squared)
   )
+}
+
+## Each partial correlation flat, on its own
+draw_from_each <- function(number_of_draws, predictor_covariance) {
+  k <- ncol(predictor_covariance)
+  partial_r <- matrix(runif(number_of_draws * k, min = -1, max = 1), ncol = k)
+  partial_f <- partial_r / sqrt(1 - partial_r^2)
+  sweep(partial_f, 2, residual_sd(predictor_covariance), "/")
+}
+
+## R-squared ~ Beta(shape, 1), divided over the predictors in a uniform direction
+draw_from_total <- function(number_of_draws, predictor_covariance, shape) {
+  k <- ncol(predictor_covariance)
+  r_squared <- runif(number_of_draws)^(1 / shape)
+  direction <- MASS::mvrnorm(number_of_draws, mu = rep(0, k), Sigma = solve(predictor_covariance))
+  direction <- matrix(direction, ncol = k) # mvrnorm() gives a vector for a single draw
+  f_squared <- r_squared / (1 - r_squared)
+  direction * sqrt(f_squared / explained_variance(direction, predictor_covariance))
+}
+
+## The part of each predictor that the others don't explain
+residual_sd <- function(predictor_covariance) {
+  1 / sqrt(diag(solve(predictor_covariance)))
+}
+
+## b' Sigma b for each row of coefficients; with sigma = 1 this is Cohen's f-squared
+explained_variance <- function(coefficients, predictor_covariance) {
+  rowSums((coefficients %*% predictor_covariance) * coefficients)
 }

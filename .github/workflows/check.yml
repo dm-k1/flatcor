@@ -1,19 +1,13 @@
-# Checks flatcor on every push and pull request: four independent jobs that
+# Checks flatcor on every push and pull request: three independent jobs that
 # start at the same time, written from the quickest to the slowest.
 #
-#   lint               lintr, in the style of .lintr, and README.md up to date
-#                      with README.Rmd and its example file (seconds)
-#   check              R CMD check without Stan; the Stan tests skip
-#                      themselves (a few minutes)
-#   tests-cmdstanr     every test, the help pages' examples and the README's
-#                      examples (inst/examples/quick_start.R), with cmdstanr
-#                      and CmdStan (CmdStan is cached after the first run),
-#                      and bridgestan for the Bayes factors (BridgeStan's
-#                      sources are downloaded on its first build)
-#   tests-rstan        the tests that use rstan (rstan from binary packages)
+#   lint     lintr, in the style of .lintr, and README.md up to date with
+#            README.Rmd and its example file (seconds)
+#   check    R CMD check, without the tests that fit a model (a few minutes)
+#   tests    every test and the README's examples (inst/examples/quick_start.R),
+#            with CmdStan (cached after the first run) and rstan
 #
-# rstan and cmdstanr get a job each, as they cannot share an R session for
-# Bayes factors. On a public repository the runners are free.
+# ci-ok sums them up: it is the one check main requires before a merge.
 name: Check
 
 on:
@@ -68,14 +62,16 @@ jobs:
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           dependencies: '"hard"'
-          extra-packages: any::rcmdcheck, any::testthat, any::callr, any::pkgload
+          extra-packages: any::rcmdcheck, any::testthat
           needs: check
       - uses: r-lib/actions/check-r-package@v2
+        env:
+          NOT_CRAN: false  # the tests that fit a model run in the tests job
         with:
           args: 'c("--no-manual", "--as-cran")'
           error-on: '"warning"'
 
-  tests-cmdstanr:
+  tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -85,8 +81,10 @@ jobs:
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           dependencies: '"hard"'
+          # rstan compiles models with the headers of BH and RcppEigen, which a
+          # binary install of rstan does not bring along
           extra-packages: >-
-            any::testthat, any::callr, any::pkgload, any::devtools,
+            any::testthat, any::pkgload, any::rstan, any::BH, any::RcppEigen,
             stan-dev/cmdstanr, local::.
       - name: Cache CmdStan
         uses: actions/cache@v4
@@ -100,39 +98,22 @@ jobs:
           }
           cmdstanr::cmdstan_version()
         shell: Rscript {0}
-      - name: Install bridgestan
-        run: |
-          install.packages("bridgestan", repos = "https://r-multiverse.r-universe.dev")
-          packageVersion("bridgestan")
-        shell: Rscript {0}
       - name: Run every test
         env:
           NOT_CRAN: true
         run: testthat::test_local(reporter = c("summary", "fail"))
         shell: Rscript {0}
-      - name: Run the help pages' examples
-        run: devtools::run_examples(run_donttest = TRUE, document = FALSE)
-        shell: Rscript {0}
       - name: Run the README's examples
         run: Rscript inst/examples/quick_start.R
 
-  tests-rstan:
+  ci-ok:
+    needs: [lint, check, tests]
+    if: always()
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: r-lib/actions/setup-r@v2
-        with:
-          use-public-rspm: true
-      - uses: r-lib/actions/setup-r-dependencies@v2
-        with:
-          dependencies: '"hard"'
-          # rstan compiles models with the headers of BH and RcppEigen, which a
-          # binary install of rstan does not bring along
-          extra-packages: >-
-            any::testthat, any::callr, any::pkgload, any::rstan,
-            any::BH, any::RcppEigen, local::.
-      - name: Run the tests that use rstan
-        env:
-          NOT_CRAN: true
-        run: testthat::test_local(filter = "rstan|fit", reporter = c("summary", "fail"))
-        shell: Rscript {0}
+      - name: Every check passed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          echo "::error::A check failed or was cancelled: see the jobs above"
+          exit 1
+      - run: echo "All checks passed"

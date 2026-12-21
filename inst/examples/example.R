@@ -1,11 +1,11 @@
 ## =====================================================================
 ##  Example: flatcor on one dataset, start to finish
 ##  Estimation, then Bayes factors for model comparisons, with the four
-##  priors side by side: independent_partial_r, joint_partial_r, flat_r and
-##  flat_r_squared. The
-##  default is joint_partial_r; prior = selects the others (the validation:
-##  https://github.com/dm-k1/flatcor-simulation-studies). Everything runs on Stan.
+##  priors side by side: independent_partial_r, joint_partial_r (the default),
+##  flat_r and flat_r_squared. The models are fitted with brms.
+##  The validation: https://github.com/dm-k1/flatcor-simulation-studies
 ## =====================================================================
+library(brms)
 library(flatcor)   # install once: remotes::install_github("dm-k1/flatcor")
 
 ## ---- 1. Data ---------------------------------------------------------
@@ -23,57 +23,52 @@ my_data$y  <- 0.3 * my_data$x1 + 0.2 * my_data$x2 + rnorm(sample_size)
 my_data$x4 <- rnorm(sample_size)
 
 ## ---- 2. Estimation ---------------------------------------------------
-full_model <- fit_regression(y ~ x1 + x2 + x3, data = my_data, prior = "joint_partial_r",
-                             chains = 4, iter_warmup = 1000, iter_sampling = 1000, seed = 1)
-full_model                       # estimates, intervals, Rhat, ESS, divergences
-loo(full_model)                  # leave-one-out cross-validation
-pp_check(full_model)             # posterior predictive check
-bayesplot::mcmc_trace(full_model$draws)   # trace plots (any bayesplot plot works on $draws)
+## iter is for the Bayes factors of section 3; for estimation alone brm()'s
+## default does
+fit_model <- function(formula, prior) {
+  flatcor_brm(formula, data = my_data, prior = prior, iter = 11000, warmup = 1000,
+              backend = "cmdstanr", seed = 1, refresh = 0)
+}
+## The same model with each prior
+priors <- c("independent_partial_r", "joint_partial_r", "flat_r", "flat_r_squared")
+full_models <- lapply(setNames(priors, priors), function(prior) {
+  fit_model(y ~ x1 + x2 + x3, prior)
+})
+full <- full_models$joint_partial_r
+full                                      # estimates, intervals, Rhat, ESS
+posterior_summary(full, variable = "partial_r")   # the partial correlations
+loo(full)                                 # leave-one-out cross-validation
+pp_check(full)                            # posterior predictive check
+mcmc_plot(full, type = "trace")           # trace plots
 
 ## The four priors side by side: at n = 60 with three predictors each prior
 ## pulls the estimates toward zero, by a different amount
-priors <- c("independent_partial_r", "joint_partial_r", "flat_r", "flat_r_squared")
-other_priors <- c(independent_partial_r = "independent_partial_r",
-                  flat_r = "flat_r",
-                  flat_r_squared = "flat_r_squared")
-other_fits <- lapply(other_priors, function(prior) {
-  fit_regression(y ~ x1 + x2 + x3, data = my_data, prior = prior, chains = 4,
-                 iter_warmup = 1000, iter_sampling = 1000, seed = 1)
-})
-posterior_means <- function(fit) colMeans(as.data.frame(fit$draws)[, c("x1", "x2", "x3")])
-cbind(independent_partial_r = posterior_means(other_fits$independent_partial_r),
-      joint_partial_r       = posterior_means(full_model),
-      flat_r                = posterior_means(other_fits$flat_r),
-      flat_r_squared        = posterior_means(other_fits$flat_r_squared))
+sapply(full_models, function(fit) fixef(fit)[c("x1", "x2", "x3"), "Estimate"])
 
 ## ---- 3. Comparing models ------------------------------------------
-## Takes two formulas and the data; each model is fitted with the prior and
-## its marginal likelihood estimated by bridge sampling, so every Bayes
-## factor comes with a Monte Carlo error
-full <- y ~ x1 + x2 + x3
+## add_criterion() estimates a model's marginal likelihood by bridge sampling
+## and keeps it, and bayes_factor() compares any two models
+full_models <- lapply(full_models, add_criterion, "marglik", silent = TRUE)
+full <- full_models$joint_partial_r
 # evidence for x1
-bayes_factor_models(full, y ~ x2 + x3, my_data, prior = "joint_partial_r", seed = 1)
+bayes_factor(full, fit_model(y ~ x2 + x3, "joint_partial_r"))
 # non-nested
-bayes_factor_models(full, y ~ x4, my_data, prior = "joint_partial_r", seed = 1)
+bayes_factor(full, fit_model(y ~ x4, "joint_partial_r"))
 # against the intercept-only model
-bayes_factor_models(full, y ~ 1, my_data, prior = "joint_partial_r", seed = 1)
+bayes_factor(full, fit_model(y ~ 1, "joint_partial_r"))
 
 ## Evidence for each predictor under each prior: the model with it against
 ## the model without it
-without <- function(predictor) update(full, paste(". ~ . -", predictor))
+without <- list(x1 = y ~ x2 + x3, x2 = y ~ x1 + x3, x3 = y ~ x1 + x2)
 priors_by_predictor <- sapply(priors, function(prior) {
-  sapply(c("x1", "x2", "x3"), function(predictor) {
-    bayes_factor_models(full, without(predictor), my_data, prior = prior, seed = 1)$bayes_factor
+  sapply(without, function(formula) {
+    bayes_factor(full_models[[prior]], fit_model(formula, prior))$bf
   })
 })
 priors_by_predictor   # BF10 per predictor (rows) and prior (columns)
 
-## The Monte Carlo error directly: the same Bayes factor with other seeds
-sapply(1:5, function(seed) {
-  result <- bayes_factor_models(full, without("x1"), my_data, prior = "joint_partial_r",
-                                seed = seed)
-  result$log_bayes_factor
-})
+## The Monte Carlo error of the log marginal likelihood, approximated
+bridgesampling::error_measures(bridge_sampler(full))
 
 ## ---- 4. Comparison with the default (JZS / JASP) --------------------
 ## Optional; needs the BayesFactor package

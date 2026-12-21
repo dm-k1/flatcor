@@ -1,9 +1,20 @@
 # flatcor (development version, to be 3.0.0)
 
-- The priors are listed in the order independent_partial_r, joint_partial_r,
-  flat_r, flat_r_squared (prior_labels() and all documentation).
-- New `prior_labels()`: a readable label for each prior, named by the
-  prior names, for tables and plot legends.
+- flatcor is now a plug-in for brms. `flatcor_prior()` gives `brms::brm()` the
+  prior, and `flatcor_stanvars_independent()` or `flatcor_stanvars_r_squared()`
+  the Stan code that goes with it. `flatcor_brm()` is `brms::brm()` with both
+  filled in.
+- flatcor's own Stan model is removed, with everything built on it:
+  `fit_regression()` and its print, `loo()` and `pp_check()` methods,
+  `compile_stan_model()`, `flatcor_model()`, `flatcor_density()`,
+  `flatcor_stan_file()` and `flatcor_stan_data()`. Use `flatcor_brm()` and the
+  methods of brms fits.
+- `prior_labels()` is removed.
+- `bayes_factor_models()` is removed. Fit the models with `flatcor_brm()` and
+  compare them with `brms::bayes_factor()`.
+- `draw_coefficients_from_prior()` no longer gives a message when it uses the
+  default prior. Its draws have the attributes `partial_r` and `R_squared`;
+  `f_squared` and `direction` are removed.
 - The prior `"flat_partial_r"` is renamed `"joint_partial_r"` (no alias:
   `"flat_partial_r"` is now an unknown prior). It is one prior over all valid
   correlation matrices of the outcome and predictors; each partial
@@ -12,9 +23,7 @@
 - New prior `"independent_partial_r"`: each predictor's partial correlation
   with the outcome gets its own flat prior on (-1, 1), not linked to the
   others (joint density 2^-k). R-squared is then whatever they imply. With
-  one predictor it is the same as `"joint_partial_r"` and `"flat_r"`. The
-  Stan model has a new data field `independent_effects` and, for this prior,
-  samples the partial correlations (`partial_r`) instead of R and a direction.
+  one predictor it is the same as `"joint_partial_r"` and `"flat_r"`.
   `draw_coefficients_from_prior()` supports it, and now also attaches
   `partial_r` (each coefficient's partial correlation) for all priors.
 
