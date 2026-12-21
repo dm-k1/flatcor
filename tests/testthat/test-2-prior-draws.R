@@ -1,7 +1,12 @@
 ## The priors as a recipe in R, draw_coefficients_from_prior(): each prior is what
 ## its name says, and brms samples the same prior
 
-all_priors <- c("independent_partial_r", "joint_partial_r", "flat_r", "flat_r_squared")
+all_priors <- c(
+  "independent_partial_r",
+  "joint_partial_r",
+  "flat_r",
+  "flat_r_squared"
+)
 
 ## k = 3 predictors correlated 0.6
 correlated_three <- matrix(0.6, 3, 3)
@@ -16,11 +21,18 @@ distance <- function(draws, reference, ...) {
 test_that("R-squared is Beta(k/2, 1), Beta(1/2, 1) or flat, for any number of predictors", {
   set.seed(1)
   for (covariance in list(matrix(1), correlated_three, diag(10))) {
-    shapes <- c(joint_partial_r = ncol(covariance) / 2, flat_r = 1 / 2, flat_r_squared = 1)
+    shapes <- c(
+      joint_partial_r = ncol(covariance) / 2,
+      flat_r = 1 / 2,
+      flat_r_squared = 1
+    )
     for (prior in names(shapes)) {
       draws <- draw_coefficients_from_prior(50000, covariance, prior = prior)
       f_squared <- rowSums((draws %*% covariance) * draws)
-      expect_lt(distance(f_squared / (1 + f_squared), "pbeta", shapes[[prior]], 1), 0.01)
+      expect_lt(
+        distance(f_squared / (1 + f_squared), "pbeta", shapes[[prior]], 1),
+        0.01
+      )
     }
   }
 })
@@ -28,7 +40,10 @@ test_that("R-squared is Beta(k/2, 1), Beta(1/2, 1) or flat, for any number of pr
 test_that("each partial correlation is flat from -1 to 1", {
   set.seed(2)
   expect_flat <- function(covariance, prior) {
-    partial_r <- attr(draw_coefficients_from_prior(50000, covariance, prior = prior), "partial_r")
+    partial_r <- attr(
+      draw_coefficients_from_prior(50000, covariance, prior = prior),
+      "partial_r"
+    )
     expect_equal(dim(partial_r), c(50000, ncol(covariance)))
     for (column in seq_len(ncol(covariance))) {
       expect_lt(distance(partial_r[, column], "punif", -1, 1), 0.01)
@@ -46,11 +61,19 @@ test_that("each partial correlation is flat from -1 to 1", {
 test_that("the partial correlations are unlinked for independent, linked for joint", {
   set.seed(12)
   independent <- attr(
-    draw_coefficients_from_prior(1e5, correlated_three, prior = "independent_partial_r"),
+    draw_coefficients_from_prior(
+      1e5,
+      correlated_three,
+      prior = "independent_partial_r"
+    ),
     "partial_r"
   )
   joint <- attr(
-    draw_coefficients_from_prior(1e5, correlated_three, prior = "joint_partial_r"),
+    draw_coefficients_from_prior(
+      1e5,
+      correlated_three,
+      prior = "joint_partial_r"
+    ),
     "partial_r"
   )
   ## the size of one effect says nothing about the size of another, or it does
@@ -74,7 +97,8 @@ test_that("partial_r is each coefficient's partial correlation, by the textbook 
         cbind(correlated_three %*% b, correlated_three)
       )
       precision <- solve(covariance)
-      textbook <- -precision[1, -1] / sqrt(precision[1, 1] * diag(precision)[-1])
+      textbook <- -precision[1, -1] /
+        sqrt(precision[1, 1] * diag(precision)[-1])
       expect_equal(attr(draws, "partial_r")[draw, ], textbook, tolerance = 1e-8)
     }
   }
@@ -95,10 +119,16 @@ test_that("the default is joint_partial_r, and an unknown prior is refused", {
   set.seed(1)
   by_default <- draw_coefficients_from_prior(10, diag(2))
   set.seed(1)
-  explicit <- draw_coefficients_from_prior(10, diag(2), prior = "joint_partial_r")
+  explicit <- draw_coefficients_from_prior(
+    10,
+    diag(2),
+    prior = "joint_partial_r"
+  )
   expect_equal(by_default, explicit)
-  expect_error(draw_coefficients_from_prior(10, diag(2), prior = "uniform_correlations"),
-               "should be one of")
+  expect_error(
+    draw_coefficients_from_prior(10, diag(2), prior = "uniform_correlations"),
+    "should be one of"
+  )
 })
 
 test_that("brms, sampling the prior only, gives the draws of the recipe", {
@@ -106,17 +136,32 @@ test_that("brms, sampling the prior only, gives the draws of the recipe", {
   skip_if_cores_limited()
   set.seed(15)
   ## correlated predictors, the second on a scale 100 times larger
-  predictors <- matrix(rnorm(200 * 2), 200) %*% chol(matrix(c(1, 0.6, 0.6, 1), 2))
+  predictors <- matrix(rnorm(200 * 2), 200) %*%
+    chol(matrix(c(1, 0.6, 0.6, 1), 2))
   predictors[, 2] <- 100 * predictors[, 2] + 7
   data <- data.frame(y = rnorm(200), x1 = predictors[, 1], x2 = predictors[, 2])
   covariance <- crossprod(scale(predictors, scale = FALSE)) / 200
   for (prior in all_priors) {
-    stanvars <- if (prior == "independent_partial_r") flatcor_stanvars_independent() else
+    stanvars <- if (prior == "independent_partial_r") {
+      flatcor_stanvars_independent()
+    } else {
       flatcor_stanvars_r_squared()
-    fit <- brms::brm(y ~ x1 + x2, data = data, prior = flatcor_prior(prior),
-                     stanvars = stanvars, sample_prior = "only", backend = "cmdstanr",
-                     chains = 4, cores = 4, iter = 3500, warmup = 1000, seed = 1,
-                     refresh = 0, silent = 2)
+    }
+    fit <- brms::brm(
+      y ~ x1 + x2,
+      data = data,
+      prior = flatcor_prior(prior),
+      stanvars = stanvars,
+      sample_prior = "only",
+      backend = "cmdstanr",
+      chains = 4,
+      cores = 4,
+      iter = 3500,
+      warmup = 1000,
+      seed = 1,
+      refresh = 0,
+      silent = 2
+    )
     ## the coefficients in units of the noise, as the recipe draws them
     draws <- as.data.frame(fit)
     scaled_b <- as.matrix(draws[, c("b_x1", "b_x2")]) / draws$sigma
@@ -125,6 +170,9 @@ test_that("brms, sampling the prior only, gives the draws of the recipe", {
     ## the sampler's draws are autocorrelated, so the distance is allowed some room
     expect_lt(distance(scaled_b[, 1], recipe[, 1]), 0.05)
     expect_lt(distance(scaled_b[, 2], recipe[, 2]), 0.05)
-    expect_lt(distance(f_squared / (1 + f_squared), attr(recipe, "R_squared")), 0.05)
+    expect_lt(
+      distance(f_squared / (1 + f_squared), attr(recipe, "R_squared")),
+      0.05
+    )
   }
 })

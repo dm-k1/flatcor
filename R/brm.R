@@ -23,16 +23,25 @@
 #' brms::bayes_factor(fit, fit_without_hp)
 #' }
 #' @export
-flatcor_brm <- function(formula, data,
-                        prior = c("joint_partial_r", "independent_partial_r",
-                                  "flat_r", "flat_r_squared"),
-                        other_priors = NULL,
-                        save_pars = brms::save_pars(all = TRUE), ...) {
+flatcor_brm <- function(
+  formula,
+  data,
+  prior = c(
+    "joint_partial_r",
+    "independent_partial_r",
+    "flat_r",
+    "flat_r_squared"
+  ),
+  other_priors = NULL,
+  save_pars = brms::save_pars(all = TRUE),
+  ...
+) {
   prior <- match.arg(prior)
   has_predictors <- "b" %in% brms::default_prior(formula, data = data)$class
   if (has_predictors) {
     all_priors <- c(flatcor_prior(prior), other_priors)
-    stanvars <- switch(prior,
+    stanvars <- switch(
+      prior,
       independent_partial_r = flatcor_stanvars_independent(),
       flatcor_stanvars_r_squared()
     )
@@ -40,6 +49,12 @@ flatcor_brm <- function(formula, data,
     all_priors <- other_priors
     stanvars <- NULL
   }
-  brms::brm(formula, data = data, prior = all_priors, stanvars = stanvars,
-            save_pars = save_pars, ...)
+  brms::brm(
+    formula,
+    data = data,
+    prior = all_priors,
+    stanvars = stanvars,
+    save_pars = save_pars,
+    ...
+  )
 }

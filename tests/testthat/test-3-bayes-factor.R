@@ -8,7 +8,11 @@ example_data <- local({
   correlations <- matrix(0.4, 3, 3)
   diag(correlations) <- 1
   predictors <- matrix(rnorm(40 * 3), 40) %*% chol(correlations)
-  data <- data.frame(x1 = predictors[, 1], x2 = predictors[, 2], x3 = predictors[, 3])
+  data <- data.frame(
+    x1 = predictors[, 1],
+    x2 = predictors[, 2],
+    x3 = predictors[, 3]
+  )
   data$y <- 0.4 * data$x1 + 0.2 * data$x2 + rnorm(40)
   data
 })
@@ -19,9 +23,19 @@ reference_priors <- brms::set_prior("", class = "Intercept") +
   brms::set_prior("target += -log(sigma)", check = FALSE)
 
 fit_model <- function(formula, prior = "joint_partial_r") {
-  flatcor_brm(formula, example_data, prior, other_priors = reference_priors,
-              backend = "rstan", chains = 4, iter = 6000, warmup = 1000, seed = 1,
-              refresh = 0, silent = 2)
+  flatcor_brm(
+    formula,
+    example_data,
+    prior,
+    other_priors = reference_priors,
+    backend = "rstan",
+    chains = 4,
+    iter = 6000,
+    warmup = 1000,
+    seed = 1,
+    refresh = 0,
+    silent = 2
+  )
 }
 
 log_marginal_likelihood <- function(fit) {
@@ -44,20 +58,30 @@ test_that("the Bayes factor of each R-squared prior matches its reference", {
   ## three predictors, so that the shapes of the priors, k/2, 1/2 and 1, differ
   references <- c(
     joint_partial_r = log_bayes_factor_by_g_mixture(r_squared, n, 3, 3 / 2),
-    flat_r          = log_bayes_factor_flat_r_by_directions(r_squared, n, 3),
-    flat_r_squared  = log_bayes_factor_by_g_mixture(r_squared, n, 3, 1)
+    flat_r = log_bayes_factor_flat_r_by_directions(r_squared, n, 3),
+    flat_r_squared = log_bayes_factor_by_g_mixture(r_squared, n, 3, 1)
   )
   without_predictors <- log_marginal_likelihood(fit_model(y ~ 1))
   for (prior in names(references)) {
     estimate <- log_marginal_likelihood(fit_model(y ~ x1 + x2 + x3, prior))
-    expect_within_error(estimate$value - without_predictors$value, references[[prior]],
-                        sqrt(estimate$error^2 + without_predictors$error^2))
+    expect_within_error(
+      estimate$value - without_predictors$value,
+      references[[prior]],
+      sqrt(estimate$error^2 + without_predictors$error^2)
+    )
   }
 })
 
 test_that("with one predictor, independent_partial_r gives the marginal likelihood of flat_r", {
   skip_without_rstan()
-  independent <- log_marginal_likelihood(fit_model(y ~ x1, "independent_partial_r"))
+  independent <- log_marginal_likelihood(fit_model(
+    y ~ x1,
+    "independent_partial_r"
+  ))
   flat <- log_marginal_likelihood(fit_model(y ~ x1, "flat_r"))
-  expect_within_error(independent$value, flat$value, sqrt(independent$error^2 + flat$error^2))
+  expect_within_error(
+    independent$value,
+    flat$value,
+    sqrt(independent$error^2 + flat$error^2)
+  )
 })
