@@ -26,10 +26,11 @@ jobs:
         with:
           dependencies: '"hard"'
           # rstan compiles models with the headers of BH and RcppEigen, which a
-          # binary install of rstan does not bring along
+          # binary install of rstan does not bring along; bayes_factor() in brms
+          # needs digest, which brms only suggests
           extra-packages: >-
             any::testthat, any::pkgload, any::rstan, any::BH, any::RcppEigen,
-            stan-dev/cmdstanr, local::.
+            any::digest, stan-dev/cmdstanr, local::.
 
       - name: Cache CmdStan
         uses: actions/cache@v4
