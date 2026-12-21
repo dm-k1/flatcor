@@ -62,6 +62,7 @@
 #'   - `"flat_r_squared"`: R-squared flat.
 #' @return `flatcor_prior()` gives a brms prior, the other two the Stan code that
 #'   goes with it.
+#' @family flat-correlation priors
 #' @examples
 #' \dontrun{
 #' brms::brm(mpg ~ wt + hp, data = mtcars,

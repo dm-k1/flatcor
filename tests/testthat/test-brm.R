@@ -1,5 +1,6 @@
 ## flatcor_brm(), the wrapper around brms::brm(). With empty = TRUE brms writes the
-## Stan code without compiling or sampling. Test 3 fits its models with the wrapper
+## Stan code without compiling or sampling. The Bayes factor
+## tests fit their models with the wrapper
 
 stan_code <- function(...) {
   fit <- flatcor_brm(..., data = mtcars, empty = TRUE)
