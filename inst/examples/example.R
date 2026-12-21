@@ -6,7 +6,7 @@
 ##  The validation: https://github.com/dm-k1/flatcor-simulation-studies
 ## =====================================================================
 library(brms)
-library(flatcor)   # install once: remotes::install_github("dm-k1/flatcor")
+library(flatcor) # install once: remotes::install_github("dm-k1/flatcor")
 
 ## ---- 1. Data ---------------------------------------------------------
 ## Three correlated predictors (x1 and x2 matter, x3 doesn't) and one
@@ -15,31 +15,47 @@ set.seed(42)
 sample_size <- 60
 predictor_correlations <- matrix(0.4, nrow = 3, ncol = 3)
 diag(predictor_correlations) <- 1
-predictor_values <- matrix(rnorm(sample_size * 3), sample_size) %*% chol(predictor_correlations)
-my_data <- data.frame(x1 = predictor_values[, 1],
-                      x2 = predictor_values[, 2],
-                      x3 = predictor_values[, 3])
-my_data$y  <- 0.3 * my_data$x1 + 0.2 * my_data$x2 + rnorm(sample_size)
+predictor_values <- matrix(rnorm(sample_size * 3), sample_size) %*%
+  chol(predictor_correlations)
+my_data <- data.frame(
+  x1 = predictor_values[, 1],
+  x2 = predictor_values[, 2],
+  x3 = predictor_values[, 3]
+)
+my_data$y <- 0.3 * my_data$x1 + 0.2 * my_data$x2 + rnorm(sample_size)
 my_data$x4 <- rnorm(sample_size)
 
 ## ---- 2. Estimation ---------------------------------------------------
 ## iter is for the Bayes factors of section 3; for estimation alone brm()'s
 ## default does
 fit_model <- function(formula, prior) {
-  flatcor_brm(formula, data = my_data, prior = prior, iter = 11000, warmup = 1000,
-              backend = "cmdstanr", seed = 1, refresh = 0)
+  flatcor_brm(
+    formula,
+    data = my_data,
+    prior = prior,
+    iter = 11000,
+    warmup = 1000,
+    backend = "cmdstanr",
+    seed = 1,
+    refresh = 0
+  )
 }
 ## The same model with each prior
-priors <- c("independent_partial_r", "joint_partial_r", "flat_r", "flat_r_squared")
+priors <- c(
+  "independent_partial_r",
+  "joint_partial_r",
+  "flat_r",
+  "flat_r_squared"
+)
 full_models <- lapply(setNames(priors, priors), function(prior) {
   fit_model(y ~ x1 + x2 + x3, prior)
 })
 full <- full_models$joint_partial_r
-full                                      # estimates, intervals, Rhat, ESS
-posterior_summary(full, variable = "partial_r")   # the partial correlations
-loo(full)                                 # leave-one-out cross-validation
-pp_check(full)                            # posterior predictive check
-mcmc_plot(full, type = "trace")           # trace plots
+full # estimates, intervals, Rhat, ESS
+posterior_summary(full, variable = "partial_r") # the partial correlations
+loo(full) # leave-one-out cross-validation
+pp_check(full) # posterior predictive check
+mcmc_plot(full, type = "trace") # trace plots
 
 ## The four priors side by side: at n = 60 with three predictors each prior
 ## pulls the estimates toward zero, by a different amount
@@ -65,7 +81,7 @@ priors_by_predictor <- sapply(priors, function(prior) {
     bayes_factor(full_models[[prior]], fit_model(formula, prior))$bf
   })
 })
-priors_by_predictor   # BF10 per predictor (rows) and prior (columns)
+priors_by_predictor # BF10 per predictor (rows) and prior (columns)
 
 ## The Monte Carlo error of the log marginal likelihood, approximated
 bridgesampling::error_measures(bridge_sampler(full))

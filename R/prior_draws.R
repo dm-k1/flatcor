@@ -23,16 +23,39 @@
 #' hist(sqrt(attr(draws, "R_squared")))
 #' hist(attr(draws, "partial_r")[, 1])
 #' @export
-draw_coefficients_from_prior <- function(number_of_draws, predictor_covariance,
-                                         prior = c("joint_partial_r", "independent_partial_r",
-                                                   "flat_r", "flat_r_squared")) {
+draw_coefficients_from_prior <- function(
+  number_of_draws,
+  predictor_covariance,
+  prior = c(
+    "joint_partial_r",
+    "independent_partial_r",
+    "flat_r",
+    "flat_r_squared"
+  )
+) {
   prior <- match.arg(prior)
   k <- ncol(predictor_covariance)
-  coefficients <- switch(prior,
-    independent_partial_r = draw_from_each(number_of_draws, predictor_covariance),
-    joint_partial_r       = draw_from_total(number_of_draws, predictor_covariance, shape = k / 2),
-    flat_r                = draw_from_total(number_of_draws, predictor_covariance, shape = 1 / 2),
-    flat_r_squared        = draw_from_total(number_of_draws, predictor_covariance, shape = 1)
+  coefficients <- switch(
+    prior,
+    independent_partial_r = draw_from_each(
+      number_of_draws,
+      predictor_covariance
+    ),
+    joint_partial_r = draw_from_total(
+      number_of_draws,
+      predictor_covariance,
+      shape = k / 2
+    ),
+    flat_r = draw_from_total(
+      number_of_draws,
+      predictor_covariance,
+      shape = 1 / 2
+    ),
+    flat_r_squared = draw_from_total(
+      number_of_draws,
+      predictor_covariance,
+      shape = 1
+    )
   )
   partial_f <- sweep(coefficients, 2, residual_sd(predictor_covariance), "*")
   f_squared <- explained_variance(coefficients, predictor_covariance)
@@ -55,10 +78,15 @@ draw_from_each <- function(number_of_draws, predictor_covariance) {
 draw_from_total <- function(number_of_draws, predictor_covariance, shape) {
   k <- ncol(predictor_covariance)
   r_squared <- runif(number_of_draws)^(1 / shape)
-  direction <- MASS::mvrnorm(number_of_draws, mu = rep(0, k), Sigma = solve(predictor_covariance))
+  direction <- MASS::mvrnorm(
+    number_of_draws,
+    mu = rep(0, k),
+    Sigma = solve(predictor_covariance)
+  )
   direction <- matrix(direction, ncol = k) # mvrnorm() gives a vector for a single draw
   f_squared <- r_squared / (1 - r_squared)
-  direction * sqrt(f_squared / explained_variance(direction, predictor_covariance))
+  direction *
+    sqrt(f_squared / explained_variance(direction, predictor_covariance))
 }
 
 ## The part of each predictor that the others don't explain
