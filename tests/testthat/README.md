@@ -79,3 +79,6 @@ fit their models with the wrapper.
 |---|---|
 | 4.1 | flatcor_brm() gives brms the prior and the stanvars that go with it |
 | 4.2 | flatcor_brm() leaves the prior out of a model without predictors |
+| 4.3 | the default is a flat intercept and 1/sigma, with and without predictors |
+| 4.4 | by default the Stan code does not change with the data |
+| 4.5 | other_priors replaces the whole default, and NULL gives brms's defaults |

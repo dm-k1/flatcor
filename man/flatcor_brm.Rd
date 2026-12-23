@@ -8,7 +8,7 @@ flatcor_brm(
   formula,
   data,
   prior = c("joint_partial_r", "independent_partial_r", "flat_r", "flat_r_squared"),
-  other_priors = NULL,
+  other_priors = reference_priors(),
   save_pars = brms::save_pars(all = TRUE),
   ...
 )
@@ -26,8 +26,11 @@ the predictors equally likely; each partial correlation is flat.
 \item \code{"flat_r_squared"}: R-squared flat.
 }}
 
-\item{other_priors}{Priors for the intercept and sigma, from
-\code{\link[brms:set_prior]{brms::set_prior()}}. By default they are brms's own.}
+\item{other_priors}{Priors for the intercept and sigma. The default,
+\code{\link[=reference_priors]{reference_priors()}}, is a flat intercept and 1/sigma. Your own, from
+\code{\link[brms:set_prior]{brms::set_prior()}}, replace both: with only a prior on sigma, the intercept
+gets brms's default. \code{NULL} gives brms's defaults for both. The default is
+improper, so \code{sample_prior = "only"} needs proper \code{other_priors}.}
 
 \item{save_pars}{Which parameters to keep. The default keeps all of them, which
 \code{\link[brms:bayes_factor]{brms::bayes_factor()}} needs.}
@@ -40,7 +43,8 @@ A \code{brmsfit}.
 \description{
 \code{\link[brms:brm]{brms::brm()}} with the prior of \code{\link[=flatcor_prior]{flatcor_prior()}} and the stanvars that go
 with it. A model without predictors (\code{y ~ 1}) has no correlations, so there
-the flat-correlation prior is left out.
+the flat-correlation prior is left out. The priors on the intercept and sigma
+stay, so that the two models of a Bayes factor share them.
 }
 \details{
 The result is an ordinary brms fit. \code{update(fit, newdata = )} fits the same
@@ -56,6 +60,7 @@ brms::bayes_factor(fit, fit_without_hp)
 \seealso{
 Other flat-correlation priors:
 \code{\link[=draw_coefficients_from_prior]{draw_coefficients_from_prior()}},
-\code{\link[=flatcor_prior]{flatcor_prior()}}
+\code{\link[=flatcor_prior]{flatcor_prior()}},
+\code{\link[=reference_priors]{reference_priors()}}
 }
 \concept{flat-correlation priors}

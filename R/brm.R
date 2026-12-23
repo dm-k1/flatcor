@@ -2,7 +2,8 @@
 #'
 #' [brms::brm()] with the prior of [flatcor_prior()] and the stanvars that go
 #' with it. A model without predictors (`y ~ 1`) has no correlations, so there
-#' the flat-correlation prior is left out.
+#' the flat-correlation prior is left out. The priors on the intercept and sigma
+#' stay, so that the two models of a Bayes factor share them.
 #'
 #' The result is an ordinary brms fit. `update(fit, newdata = )` fits the same
 #' model to other data without compiling it again.
@@ -10,8 +11,11 @@
 #' @param formula,data The model and its data, as in [brms::brm()]. The model has
 #'   to be a linear regression with an intercept.
 #' @inheritParams flatcor_prior
-#' @param other_priors Priors for the intercept and sigma, from
-#'   [brms::set_prior()]. By default they are brms's own.
+#' @param other_priors Priors for the intercept and sigma. The default,
+#'   [reference_priors()], is a flat intercept and 1/sigma. Your own, from
+#'   [brms::set_prior()], replace both: with only a prior on sigma, the intercept
+#'   gets brms's default. `NULL` gives brms's defaults for both. The default is
+#'   improper, so `sample_prior = "only"` needs proper `other_priors`.
 #' @param save_pars Which parameters to keep. The default keeps all of them, which
 #'   [brms::bayes_factor()] needs.
 #' @param ... Anything else for [brms::brm()], such as `iter`, `cores` or `backend`.
@@ -33,7 +37,7 @@ flatcor_brm <- function(
     "flat_r",
     "flat_r_squared"
   ),
-  other_priors = NULL,
+  other_priors = reference_priors(),
   save_pars = brms::save_pars(all = TRUE),
   ...
 ) {

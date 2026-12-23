@@ -51,8 +51,9 @@ brms fit, so everything brms does with a fit works:
 ```{r quick-start, eval = FALSE, code = readLines("inst/examples/quick_start.R")[-(1:2)]}
 ```
 
-The intercept and sigma keep brms's own priors; `other_priors` changes them. Other
-arguments go to `brm()`.
+The intercept gets a flat prior and sigma gets 1/sigma, as in the BayesFactor
+package. `other_priors` replaces both; `other_priors = NULL` gives brms's own
+defaults. Other arguments go to `brm()`.
 
 A Bayes factor is an estimate with a Monte Carlo error.
 `bridgesampling::error_measures(bridge_sampler(fit_a))` approximates it for one
@@ -69,17 +70,20 @@ without Stan, for example to plot a prior or to simulate from it.
 
 ### With `brm()` itself
 
-`flatcor_brm()` fills in two arguments of `brm()`, the prior and the Stan code that
-goes with it:
+`flatcor_brm()` fills in two arguments of `brm()`, the priors and the Stan code that
+goes with them:
 
 ```r
 brm(mpg ~ wt + hp, data = mtcars,
-    prior = flatcor_prior("flat_r"), stanvars = flatcor_stanvars_r_squared())
+    prior = flatcor_prior("flat_r") + reference_priors(),
+    stanvars = flatcor_stanvars_r_squared())
 ```
 
 `"independent_partial_r"` goes with `flatcor_stanvars_independent()`, the other three
 with `flatcor_stanvars_r_squared()`. With the wrong one the model does not
-compile, and the error names the right one. A model without predictors takes neither.
+compile, and the error names the right one. `reference_priors()` is the flat
+intercept and 1/sigma; without it `brm()` uses its own defaults. A model without
+predictors takes only `prior = reference_priors()`.
 
 ## Tests
 
