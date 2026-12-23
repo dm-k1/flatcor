@@ -44,9 +44,11 @@ With the wrong one the model does not compile, and the error names the one you
 need. The model has to be a linear regression with an intercept
 (\code{family = gaussian()}).
 
-The intercept and sigma keep brms's own priors. Change them as in any brms
-model, by adding a \code{\link[brms:set_prior]{brms::set_prior()}}. A model without predictors (\code{y ~ 1})
-has no correlations, so it needs none of these functions.
+\code{flatcor_prior()} is only about the predictors. In \code{\link[brms:brm]{brms::brm()}} the intercept
+and sigma keep brms's own priors, unless you add \code{\link[=reference_priors]{reference_priors()}}, the
+default of \code{\link[=flatcor_brm]{flatcor_brm()}}, or a \code{\link[brms:set_prior]{brms::set_prior()}} of your own. A model
+without predictors (\code{y ~ 1}) has no correlations, so it needs none of these
+functions, only the same priors on the intercept and sigma.
 
 Besides the coefficients, the fit has the partial correlations, \code{partial_r}.
 Stan makes them from \code{independent_partial_r}, or from \code{R_raw} and \code{direction}.
@@ -54,13 +56,14 @@ Stan makes them from \code{independent_partial_r}, or from \code{R_raw} and \cod
 \examples{
 \dontrun{
 brms::brm(mpg ~ wt + hp, data = mtcars,
-          prior = flatcor_prior("flat_r"), stanvars = flatcor_stanvars_r_squared())
+          prior = flatcor_prior("flat_r") + reference_priors(),
+          stanvars = flatcor_stanvars_r_squared())
 
 brms::brm(mpg ~ wt + hp, data = mtcars,
-          prior = flatcor_prior("independent_partial_r"),
+          prior = flatcor_prior("independent_partial_r") + reference_priors(),
           stanvars = flatcor_stanvars_independent())
 
-# with another prior on sigma
+# with another prior on sigma, and brms's own on the intercept
 brms::brm(mpg ~ wt + hp, data = mtcars,
           prior = flatcor_prior("flat_r") +
             brms::set_prior("exponential(1)", class = "sigma"),
@@ -70,6 +73,7 @@ brms::brm(mpg ~ wt + hp, data = mtcars,
 \seealso{
 Other flat-correlation priors:
 \code{\link[=draw_coefficients_from_prior]{draw_coefficients_from_prior()}},
-\code{\link[=flatcor_brm]{flatcor_brm()}}
+\code{\link[=flatcor_brm]{flatcor_brm()}},
+\code{\link[=reference_priors]{reference_priors()}}
 }
 \concept{flat-correlation priors}
