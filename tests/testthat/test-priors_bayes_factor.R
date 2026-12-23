@@ -17,17 +17,14 @@ example_data <- local({
   data
 })
 
-## The references assume a flat prior on the intercept and 1/sigma on sigma
-reference_priors <- brms::set_prior("", class = "Intercept") +
-  brms::set_prior("", class = "sigma") +
-  brms::set_prior("target += -log(sigma)", check = FALSE)
-
+## The references assume a flat prior on the intercept and 1/sigma on sigma,
+## which is what reference_priors() gives
 fit_model <- function(formula, prior = "joint_partial_r") {
   flatcor_brm(
     formula,
     example_data,
     prior,
-    other_priors = reference_priors,
+    other_priors = reference_priors(),
     backend = "rstan",
     chains = 4,
     iter = 6000,

@@ -30,8 +30,9 @@
 ## where residual_sd is the part of a predictor the others don't explain. Stan
 ## computes it from the predictors brms passes on, so a prior needs no data.
 ##
-## The intercept and sigma are not flatcor's: they keep the priors brms or the
-## user gives them. A model without predictors needs nothing from flatcor.
+## The intercept and sigma have priors of their own, reference_priors(): a flat
+## intercept and 1/sigma. flatcor_brm() uses them by default; brms::brm() uses its
+## own defaults unless they are added. A model without predictors needs only these.
 
 #' Flat-correlation priors for brms
 #'
@@ -47,9 +48,11 @@
 #' need. The model has to be a linear regression with an intercept
 #' (`family = gaussian()`).
 #'
-#' The intercept and sigma keep brms's own priors. Change them as in any brms
-#' model, by adding a [brms::set_prior()]. A model without predictors (`y ~ 1`)
-#' has no correlations, so it needs none of these functions.
+#' `flatcor_prior()` is only about the predictors. In [brms::brm()] the intercept
+#' and sigma keep brms's own priors, unless you add [reference_priors()], the
+#' default of [flatcor_brm()], or a [brms::set_prior()] of your own. A model
+#' without predictors (`y ~ 1`) has no correlations, so it needs none of these
+#' functions, only the same priors on the intercept and sigma.
 #'
 #' Besides the coefficients, the fit has the partial correlations, `partial_r`.
 #' Stan makes them from `independent_partial_r`, or from `R_raw` and `direction`.
@@ -66,13 +69,14 @@
 #' @examples
 #' \dontrun{
 #' brms::brm(mpg ~ wt + hp, data = mtcars,
-#'           prior = flatcor_prior("flat_r"), stanvars = flatcor_stanvars_r_squared())
+#'           prior = flatcor_prior("flat_r") + reference_priors(),
+#'           stanvars = flatcor_stanvars_r_squared())
 #'
 #' brms::brm(mpg ~ wt + hp, data = mtcars,
-#'           prior = flatcor_prior("independent_partial_r"),
+#'           prior = flatcor_prior("independent_partial_r") + reference_priors(),
 #'           stanvars = flatcor_stanvars_independent())
 #'
-#' # with another prior on sigma
+#' # with another prior on sigma, and brms's own on the intercept
 #' brms::brm(mpg ~ wt + hp, data = mtcars,
 #'           prior = flatcor_prior("flat_r") +
 #'             brms::set_prior("exponential(1)", class = "sigma"),
@@ -111,6 +115,47 @@ flatcor_prior <- function(
     ", residual_sd, sigma)"
   )
   brms::set_prior(paste0("constant(", b, ", broadcast = FALSE)"), class = "b")
+}
+
+
+## ---- The intercept and sigma ------------------------------------------
+
+#' The priors on the intercept and sigma
+#'
+#' A flat prior on the intercept and 1/sigma on sigma, the default of
+#' [flatcor_brm()]. Add them to [flatcor_prior()] when you call [brms::brm()]
+#' yourself, and use them alone for a model without predictors.
+#'
+#' These are the priors that Jeffreys-Zellner-Siow Bayes factors have built in, as
+#' in the BayesFactor package, and the ones flatcor is validated with. Only the
+#' prior on the predictors then differs between the methods. They also put no
+#' numbers from the data into the Stan code, which brms's defaults can do.
+#'
+#' Both priors are improper: they do not integrate to 1. A Bayes factor is still
+#' defined if both models have them, because the unknown constant is then the same
+#' in both and cancels. So give every model in a comparison the same priors.
+#' Sampling from the prior (`sample_prior = "only"`) needs proper priors instead.
+#'
+#' @return A brms prior.
+#' @family flat-correlation priors
+#' @examples
+#' reference_priors()
+#' \dontrun{
+#' fit <- brms::brm(mpg ~ wt + hp, data = mtcars,
+#'                  prior = flatcor_prior("flat_r") + reference_priors(),
+#'                  stanvars = flatcor_stanvars_r_squared(),
+#'                  save_pars = brms::save_pars(all = TRUE))
+#' fit_without_predictors <- brms::brm(mpg ~ 1, data = mtcars,
+#'                                     prior = reference_priors(),
+#'                                     save_pars = brms::save_pars(all = TRUE))
+#' brms::bayes_factor(fit, fit_without_predictors)
+#' }
+#' @export
+reference_priors <- function() {
+  ## the empty prior on sigma removes brms's default; the last line is 1/sigma
+  brms::set_prior("", class = "Intercept") +
+    brms::set_prior("", class = "sigma") +
+    brms::set_prior("target += -log(sigma)", check = FALSE)
 }
 
 

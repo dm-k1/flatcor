@@ -4,6 +4,12 @@
   prior, and `flatcor_stanvars_independent()` or `flatcor_stanvars_r_squared()`
   the Stan code that goes with it. `flatcor_brm()` is `brms::brm()` with both
   filled in.
+- `flatcor_brm()` now gives the intercept a flat prior and sigma 1/sigma by
+  default, instead of brms's defaults. The new function `reference_priors()`
+  returns these two priors, for use with `brms::brm()`. Estimates and Bayes
+  factors change slightly, most in small samples. `other_priors = NULL` gives
+  the old behaviour back. `sample_prior = "only"` now needs proper
+  `other_priors`, because the default is improper.
 - flatcor's own Stan model is removed, with everything built on it:
   `fit_regression()` and its print, `loo()` and `pp_check()` methods,
   `compile_stan_model()`, `flatcor_model()`, `flatcor_density()`,

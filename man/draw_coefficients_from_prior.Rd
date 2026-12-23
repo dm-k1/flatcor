@@ -51,6 +51,7 @@ hist(attr(draws, "partial_r")[, 1])
 \seealso{
 Other flat-correlation priors:
 \code{\link[=flatcor_brm]{flatcor_brm()}},
-\code{\link[=flatcor_prior]{flatcor_prior()}}
+\code{\link[=flatcor_prior]{flatcor_prior()}},
+\code{\link[=reference_priors]{reference_priors()}}
 }
 \concept{flat-correlation priors}
