@@ -8,3 +8,4 @@
 ^air\.toml$
 ^\.vscode$
 ^CITATION\.cff$
+^\.venv$
