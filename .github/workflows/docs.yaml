@@ -1,7 +1,7 @@
 # Fails if README.md is behind README.Rmd or its example file. lint.yaml checks
 # the spelling
 on:
-  # Run by ci.yaml on pull requests and pushes to main, when needed
+  # Run by ci.yaml, when needed
   workflow_call:
 
 name: docs.yaml

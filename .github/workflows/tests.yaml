@@ -2,7 +2,7 @@
 # CmdStan (cached after the first run) and rstan. The tests also measure the
 # coverage for Codecov, so they need not run twice
 on:
-  # Run by ci.yaml on pull requests and pushes to main, when needed
+  # Run by ci.yaml, when needed
   workflow_call:
   schedule:
     - cron: "0 6 * * 1"  # weekly: catch breakage from brms and Stan updates

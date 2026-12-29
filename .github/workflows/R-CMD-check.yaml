@@ -4,7 +4,7 @@
 # R CMD check without the suggested packages, so without the tests that fit a
 # model. Those run in tests.yaml.
 on:
-  # Run by ci.yaml on pull requests and pushes to main, when needed
+  # Run by ci.yaml, when needed
   workflow_call:
   workflow_dispatch:
   schedule:
