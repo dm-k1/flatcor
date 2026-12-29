@@ -14,8 +14,10 @@
 #' @param other_priors Priors for the intercept and sigma. The default,
 #'   [reference_priors()], is a flat intercept and 1/sigma. Your own, from
 #'   [brms::set_prior()], replace both: with only a prior on sigma, the intercept
-#'   gets brms's default. `NULL` gives brms's defaults for both. The default is
-#'   improper, so `sample_prior = "only"` needs proper `other_priors`.
+#'   gets brms's default. `NULL` gives brms's defaults for both. brms makes those
+#'   from the data, and `update(fit, newdata = )` keeps the ones made from the
+#'   first data. The default of `other_priors` is improper, so
+#'   `sample_prior = "only"` needs proper ones.
 #' @param save_pars Which parameters to keep. The default keeps all of them, which
 #'   [brms::bayes_factor()] needs.
 #' @param ... Anything else for [brms::brm()], such as `iter`, `cores` or `backend`.
