@@ -76,17 +76,6 @@ jobs:
             exit 1
           fi
 
-      - uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v7
-        with:
-          # Fail on an upload error only when the repo has a CODECOV_TOKEN
-          # secret: without one Codecov can refuse the upload, which says
-          # nothing about the code
-          fail_ci_if_error: ${{ secrets.CODECOV_TOKEN != '' }}
-          files: ./cobertura.xml
-          plugins: noop
-          disable_search: true
-          token: ${{ secrets.CODECOV_TOKEN }}
-
       - name: Run the README's examples
         run: Rscript inst/examples/quick_start.R
 
@@ -106,3 +95,15 @@ jobs:
         with:
           name: versions-stan
           path: ${{ runner.temp }}/versions-stan.txt
+
+      # Last: a failed upload stops the steps after it
+      - uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v7
+        with:
+          # Fail on an upload error only when the repo has a CODECOV_TOKEN
+          # secret: without one Codecov can refuse the upload, which says
+          # nothing about the code
+          fail_ci_if_error: ${{ secrets.CODECOV_TOKEN != '' }}
+          files: ./cobertura.xml
+          plugins: noop
+          disable_search: true
+          token: ${{ secrets.CODECOV_TOKEN }}
