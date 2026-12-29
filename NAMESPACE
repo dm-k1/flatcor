@@ -6,5 +6,7 @@ export(flatcor_prior)
 export(flatcor_stanvars_independent)
 export(flatcor_stanvars_r_squared)
 export(reference_priors)
-importFrom(stats,rnorm)
-importFrom(stats,runif)
+importFrom(stats,
+  rnorm,
+  runif
+)

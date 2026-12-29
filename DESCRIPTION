@@ -1,7 +1,7 @@
 Package: flatcor
 Title: Objective Bayes for Linear Regression with Flat Correlations
-Version: 0.4.0.9000
-Date: 2026-12-21
+Version: 0.5.0
+Date: 2026-12-29
 Authors@R:
     person("D.M.", "Kloppenburg", email = "dm.kloppenburg@outlook.com",
            role = c("aut", "cre"))

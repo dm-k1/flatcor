@@ -1,4 +1,4 @@
-# flatcor (development version)
+# flatcor 0.5.0
 
 - flatcor is now a plug-in for brms. `flatcor_prior()` gives `brms::brm()` the
   prior, and `flatcor_stanvars_independent()` or `flatcor_stanvars_r_squared()`
