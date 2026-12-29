@@ -49,6 +49,9 @@ jobs:
         with:
           dependencies: '"hard"'
           extra-packages: any::rcmdcheck, any::roxygen2, any::testthat
+          # On Windows and Mac the action looks up every suggested package to see if pandoc is
+          # needed, and stops because cmdstanr is not on CRAN. Nothing here needs pandoc
+          install-pandoc: false
           needs: check
 
       - name: Docs are up to date
