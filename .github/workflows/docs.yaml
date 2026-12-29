@@ -1,5 +1,5 @@
-# Fails if README.md is behind README.Rmd or its example file, or if a word
-# in the documentation is misspelled (names and jargon go in inst/WORDLIST)
+# Fails if README.md is behind README.Rmd or its example file. lint.yaml checks
+# the spelling
 on:
   # Run by ci.yaml on pull requests and pushes to main, when needed
   workflow_call:
@@ -16,21 +16,16 @@ jobs:
       - uses: actions/checkout@v6
 
       - uses: r-lib/actions/setup-r@v2
+        timeout-minutes: 10  # a stalled download, normally 1 minute
 
       - uses: r-lib/actions/setup-r-dependencies@v2
+        timeout-minutes: 10  # a stalled download, normally 1 minute
         with:
           dependencies: '"hard"'
           # local::. is flatcor itself: the README shows its citation
-          extra-packages: any::knitr, any::spelling, local::.
+          extra-packages: any::knitr, local::.
 
       - name: README.md is up to date
         run: |
           Rscript -e 'knitr::knit("README.Rmd", "README.md", quiet = TRUE)'
           git diff --exit-code -- README.md || (echo "::error::Install flatcor, run knitr::knit(\"README.Rmd\") and commit README.md" && exit 1)
-
-      - name: Spelling
-        run: |
-          misspelled <- spelling::spell_check_package()
-          print(misspelled)
-          if (nrow(misspelled) > 0) quit(status = 1)
-        shell: Rscript {0}
