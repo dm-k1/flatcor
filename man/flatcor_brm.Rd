@@ -29,8 +29,10 @@ the predictors equally likely; each partial correlation is flat.
 \item{other_priors}{Priors for the intercept and sigma. The default,
 \code{\link[=reference_priors]{reference_priors()}}, is a flat intercept and 1/sigma. Your own, from
 \code{\link[brms:set_prior]{brms::set_prior()}}, replace both: with only a prior on sigma, the intercept
-gets brms's default. \code{NULL} gives brms's defaults for both. The default is
-improper, so \code{sample_prior = "only"} needs proper \code{other_priors}.}
+gets brms's default. \code{NULL} gives brms's defaults for both. brms makes those
+from the data, and \code{update(fit, newdata = )} keeps the ones made from the
+first data. The default of \code{other_priors} is improper, so
+\code{sample_prior = "only"} needs proper ones.}
 
 \item{save_pars}{Which parameters to keep. The default keeps all of them, which
 \code{\link[brms:bayes_factor]{brms::bayes_factor()}} needs.}

@@ -21,8 +21,10 @@ jobs:
       - uses: actions/checkout@v6
 
       - uses: r-lib/actions/setup-r@v2
+        timeout-minutes: 10  # a stalled download, normally 1 minute
 
       - uses: r-lib/actions/setup-r-dependencies@v2
+        timeout-minutes: 10  # a stalled download, normally 1 minute
         with:
           dependencies: '"hard"'
           # rstan compiles models with the headers of BH and RcppEigen, which a
@@ -30,20 +32,22 @@ jobs:
           # needs digest, which brms only suggests
           extra-packages: >-
             any::testthat, any::pkgload, any::rstan, any::BH, any::RcppEigen,
-            any::digest, stan-dev/cmdstanr, local::.
+            any::digest, any::sessioninfo, stan-dev/cmdstanr, local::.
 
+      # The weekly run installs the newest CmdStan, the others a fixed one
       - name: Cache CmdStan
-        uses: actions/cache@v4
+        id: cmdstan
+        uses: actions/cache@v5
         with:
           path: ~/.cmdstan
-          key: cmdstan-${{ runner.os }}-2.40.0
+          key: cmdstan-${{ runner.os }}-${{ runner.arch }}-${{ github.event_name == 'schedule' && github.run_id || '2.40.0' }}
 
       - name: Install CmdStan
+        if: steps.cmdstan.outputs.cache-hit != 'true'
         run: |
-          if (is.null(tryCatch(cmdstanr::cmdstan_path(), error = function(e) NULL))) {
-            cmdstanr::install_cmdstan(version = "2.40.0", cores = parallel::detectCores())
-          }
-          cmdstanr::cmdstan_version()
+          # NULL is the newest
+          version <- if (Sys.getenv("GITHUB_EVENT_NAME") != "schedule") "2.40.0"
+          cmdstanr::install_cmdstan(version = version, cores = parallel::detectCores())
         shell: Rscript {0}
 
       - name: Run every test
@@ -54,3 +58,20 @@ jobs:
 
       - name: Run the README's examples
         run: Rscript inst/examples/quick_start.R
+
+      # With Stan, which the list of R-CMD-check.yaml does not have. A merge of files that passed
+      # on the branch does not run this workflow: start it by hand on main then
+      - name: Record the versions tested with
+        if: github.event_name != 'pull_request'
+        run: |
+          sessioninfo::session_info(
+            pkgs = "installed",
+            to_file = file.path(Sys.getenv("RUNNER_TEMP"), "versions-stan.txt")
+          )
+        shell: Rscript {0}
+
+      - uses: actions/upload-artifact@v7
+        if: github.event_name != 'pull_request'
+        with:
+          name: versions-stan
+          path: ${{ runner.temp }}/versions-stan.txt

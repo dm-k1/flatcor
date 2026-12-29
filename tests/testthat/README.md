@@ -11,7 +11,7 @@ The four priors are `independent_partial_r`, `joint_partial_r` (the default),
 
 | GitHub CI job | What it runs |
 |---|---|
-| `R-CMD-check` | R CMD check, without the tests that fit a model (`helper-skips.R`). |
+| `R-CMD-check` | R CMD check on Linux, Windows, Mac and the previous R, without the tests that fit a model (`helper-skips.R`). |
 | `tests` | Every test, with CmdStan and rstan. |
 
 ## Helpers
