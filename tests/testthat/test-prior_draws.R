@@ -131,6 +131,19 @@ test_that("the default is joint_partial_r, and an unknown prior is refused", {
   )
 })
 
+test_that("a rounding difference in the covariance gives the same draws", {
+  # as between two processors. With equal variances and correlations, eigenvectors
+  # would turn completely
+  rounding <- matrix(c(0, 1, -2, 1, 0, 3, -2, 3, 0), 3) * 1e-15
+  for (prior in all_priors) {
+    set.seed(4)
+    draws <- draw_coefficients_from_prior(5, diag(3), prior = prior)
+    set.seed(4)
+    again <- draw_coefficients_from_prior(5, diag(3) + rounding, prior = prior)
+    expect_equal(again, draws, tolerance = 1e-10)
+  }
+})
+
 test_that("brms, sampling the prior only, gives the draws of the recipe", {
   skip_without_cmdstan()
   skip_if_cores_limited()

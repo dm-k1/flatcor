@@ -25,7 +25,6 @@ Roxygen: list(markdown = TRUE)
 Depends: R (>= 4.3)
 Imports:
     brms,
-    MASS,
     stats
 Suggests:
     BayesFactor,

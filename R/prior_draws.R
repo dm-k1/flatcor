@@ -79,12 +79,10 @@ draw_from_each <- function(number_of_draws, predictor_covariance) {
 draw_from_total <- function(number_of_draws, predictor_covariance, shape) {
   k <- ncol(predictor_covariance)
   r_squared <- runif(number_of_draws)^(1 / shape)
-  direction <- MASS::mvrnorm(
-    number_of_draws,
-    mu = rep(0, k),
-    Sigma = solve(predictor_covariance)
-  )
-  direction <- matrix(direction, ncol = k) # mvrnorm() gives a vector for a single draw
+  # normal draws with covariance solve(predictor_covariance). With Cholesky and not
+  # eigenvectors: their signs, and so the draws of a seed, can differ per computer
+  independent <- matrix(rnorm(number_of_draws * k), ncol = k)
+  direction <- t(backsolve(chol(predictor_covariance), t(independent)))
   f_squared <- r_squared / (1 - r_squared)
   direction *
     sqrt(f_squared / explained_variance(direction, predictor_covariance))

@@ -21,6 +21,10 @@
 - `draw_coefficients_from_prior()` no longer gives a message when it uses the
   default prior. Its draws have the attributes `partial_r` and `R_squared`;
   `f_squared` and `direction` are removed.
+- `draw_coefficients_from_prior()` gives the same draws for a seed on every
+  computer, up to rounding. For three of the priors they could have another
+  sign, depending on the processor. A seed now gives other draws than before.
+  flatcor no longer needs MASS.
 - The prior `"flat_partial_r"` is renamed `"joint_partial_r"` (no alias:
   `"flat_partial_r"` is now an unknown prior). It is one prior over all valid
   correlation matrices of the outcome and predictors; each partial

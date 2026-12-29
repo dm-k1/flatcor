@@ -45,10 +45,11 @@ These use the recipe in R, `draw_coefficients_from_prior()`.
 | 2.4 | partial_r is each coefficient's partial correlation, by the textbook definition |
 | 2.5 | R_squared is the R-squared that the coefficients give |
 | 2.6 | the default is joint_partial_r, and an unknown prior is refused |
-| 2.7 | brms, sampling the prior only, gives the draws of the recipe |
+| 2.7 | a rounding difference in the covariance gives the same draws |
+| 2.8 | brms, sampling the prior only, gives the draws of the recipe |
 
 Test 2.4 takes the textbook partial correlation from the precision matrix of
-(y, x). Test 2.7 links the recipe to the Stan code, for all four priors.
+(y, x). Test 2.8 links the recipe to the Stan code, for all four priors.
 
 ## 3. `test-priors_bayes_factor.R`: the priors' Bayes factors in brms
 
@@ -65,7 +66,7 @@ likelihoods come from `brms::bridge_sampler()`, as in `brms::bayes_factor()`.
 factor has no independent reference there (3.1). Its correctness rests on
 four checks together:
 
-- The Stan prior equals the recipe (2.7).
+- The Stan prior equals the recipe (2.8).
 - The recipe equals the textbook partial correlation (2.4).
 - Bridge sampling is the same code for every prior (3.1 for the others).
 - With one predictor its marginal likelihood equals that of `flat_r` (3.2).

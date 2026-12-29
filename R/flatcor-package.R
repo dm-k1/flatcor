@@ -25,6 +25,6 @@
 #' Stan. The validation of the priors is at
 #' \url{https://github.com/dm-k1/flatcor-simulation-studies}.
 #'
-#' @importFrom stats runif
+#' @importFrom stats rnorm runif
 #' @keywords internal
 "_PACKAGE"
