@@ -77,6 +77,7 @@ jobs:
               - 'tests/**/!(*.R)'
               - 'inst/examples/**/!(*.R)'
               - 'NAMESPACE'
+              - 'codecov.yml'
               - '.github/workflows/tests.yaml'
               - '.github/workflows/ci.yaml'
               - '.github/scripts/**'
@@ -160,6 +161,7 @@ jobs:
         needs.r-code.outputs.code == 'true'
       )
     uses: ./.github/workflows/tests.yaml
+    secrets: inherit   # the Codecov token
 
   format-check:
     needs: changes

@@ -10,3 +10,4 @@
 ^CITATION\.cff$
 ^\.venv$
 ^notes$
+^codecov\.yml$

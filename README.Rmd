@@ -7,6 +7,7 @@
 <!-- badges: start -->
 [![CI](https://github.com/dm-k1/flatcor/actions/workflows/ci.yaml/badge.svg)](https://github.com/dm-k1/flatcor/actions/workflows/ci.yaml)
 [![Weekly check](https://github.com/dm-k1/flatcor/actions/workflows/R-CMD-check.yaml/badge.svg?event=schedule)](https://github.com/dm-k1/flatcor/actions/workflows/R-CMD-check.yaml?query=event%3Aschedule)
+[![Codecov test coverage](https://codecov.io/gh/dm-k1/flatcor/graph/badge.svg)](https://app.codecov.io/gh/dm-k1/flatcor)
 [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 <!-- badges: end -->
 

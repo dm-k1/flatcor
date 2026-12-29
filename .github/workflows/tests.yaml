@@ -1,11 +1,12 @@
 # Every test and the README's examples (inst/examples/quick_start.R), with
-# CmdStan (cached after the first run) and rstan
+# CmdStan (cached after the first run) and rstan. The tests also measure the
+# coverage for Codecov, so they need not run twice
 on:
   # Run by ci.yaml on pull requests and pushes to main, when needed
   workflow_call:
   schedule:
     - cron: "0 6 * * 1"  # weekly: catch breakage from brms and Stan updates
-  workflow_dispatch:
+  workflow_dispatch:  # also to refresh the coverage on Codecov
 
 name: tests.yaml
 
@@ -32,7 +33,7 @@ jobs:
           # needs digest, which brms only suggests
           extra-packages: >-
             any::testthat, any::pkgload, any::rstan, any::BH, any::RcppEigen,
-            any::digest, any::sessioninfo, stan-dev/cmdstanr, local::.
+            any::digest, any::covr, any::xml2, any::sessioninfo, stan-dev/cmdstanr, local::.
 
       # The weekly run installs the newest CmdStan, the others a fixed one
       - name: Cache CmdStan
@@ -53,8 +54,38 @@ jobs:
       - name: Run every test
         env:
           NOT_CRAN: true
-        run: testthat::test_local(reporter = c("summary", "fail"))
+        run: |
+          cov <- covr::package_coverage(
+            quiet = FALSE,
+            clean = FALSE,
+            install_path = file.path(normalizePath(Sys.getenv("RUNNER_TEMP"), winslash = "/"), "package")
+          )
+          print(cov)
+          covr::to_cobertura(cov)
         shell: Rscript {0}
+
+      - name: Show testthat output
+        if: always()
+        run: find "$RUNNER_TEMP/package" -name 'testthat.Rout*' -exec cat '{}' \; || true
+
+      # Here everything is installed, so a skipped test is a mistake
+      - name: No test was skipped
+        run: |
+          if ! grep -rhE --include='testthat.Rout*' 'SKIP 0 ' "$RUNNER_TEMP/package"; then
+            echo "::error::A test was skipped: see the output of the tests"
+            exit 1
+          fi
+
+      - uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v7
+        with:
+          # Fail on an upload error only when the repo has a CODECOV_TOKEN
+          # secret: without one Codecov can refuse the upload, which says
+          # nothing about the code
+          fail_ci_if_error: ${{ secrets.CODECOV_TOKEN != '' }}
+          files: ./cobertura.xml
+          plugins: noop
+          disable_search: true
+          token: ${{ secrets.CODECOV_TOKEN }}
 
       - name: Run the README's examples
         run: Rscript inst/examples/quick_start.R
