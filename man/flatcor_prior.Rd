@@ -2,6 +2,7 @@
 % Please edit documentation in R/priors.R
 \name{flatcor_prior}
 \alias{flatcor_prior}
+\alias{flatcor_stanvars}
 \alias{flatcor_stanvars_independent}
 \alias{flatcor_stanvars_r_squared}
 \title{Flat-correlation priors for brms}
@@ -10,64 +11,76 @@ flatcor_prior(
   prior = c("joint_partial_r", "independent_partial_r", "flat_r", "flat_r_squared")
 )
 
+flatcor_stanvars(
+  prior = c("joint_partial_r", "independent_partial_r", "flat_r", "flat_r_squared")
+)
+
 flatcor_stanvars_independent()
 
 flatcor_stanvars_r_squared()
 }
 \arguments{
-\item{prior}{One of:
+\item{prior}{One of these, for k predictors:
 \itemize{
-\item \code{"joint_partial_r"}: every valid correlation matrix of the outcome and
-the predictors equally likely; each partial correlation is flat.
-\item \code{"independent_partial_r"}: each partial correlation flat on its own.
-\item \code{"flat_r"}: the multiple correlation R flat.
-\item \code{"flat_r_squared"}: R-squared flat.
-}}
+\item \code{"joint_partial_r"}, the default: every valid correlation matrix of the
+outcome and the predictors equally likely. Each partial correlation is
+flat on (-1, 1) for any k, but linked to the others. R-squared ~
+Beta(k/2, 1), as \code{stan_lm()} in rstanarm with eta = 1.
+\item \code{"independent_partial_r"}: each partial correlation flat on (-1, 1), not
+linked to the others. R-squared is whatever they imply.
+\item \code{"flat_r"}: the multiple correlation R flat on (0, 1) for any k.
+R-squared ~ Beta(1/2, 1).
+\item \code{"flat_r_squared"}: R-squared flat on (0, 1) for any k, Beta(1, 1).
+}
+
+All but \code{"independent_partial_r"} divide R-squared over the predictors in a
+uniform direction, so without a preference.}
 }
 \value{
-\code{flatcor_prior()} gives a brms prior, the other two the Stan code that
+\code{flatcor_prior()} gives a brms prior, the others the Stan code that
 goes with it.
 }
 \description{
 Give \code{\link[brms:brm]{brms::brm()}} a prior and the stanvars that go with it.
-\code{flatcor_prior()} is where you choose the prior. The stanvars add the Stan
-code it needs:
+\code{flatcor_prior()} is where you choose the prior, and \code{flatcor_stanvars()}
+gives the Stan code for the same prior. It is one of two:
 \itemize{
-\item \code{flatcor_stanvars_independent()} for \code{"independent_partial_r"}, where each
-partial correlation has its own prior;
+\item \code{flatcor_stanvars_independent()} for \code{"independent_partial_r"}, where
+each partial correlation has its own prior;
 \item \code{flatcor_stanvars_r_squared()} for the other three, which are all a prior
 on R-squared. They differ in its shape.
 }
 }
 \details{
-With the wrong one the model does not compile, and the error names the one you
-need. The model has to be a linear regression with an intercept
-(\code{family = gaussian()}).
+With the wrong one the model does not compile, and the error names the one
+you need. The model has to be a linear regression with an intercept
+(\code{family = gaussian()}) and only ordinary predictors. \code{\link[brms:brm]{brms::brm()}} does not
+check that: with another model it can run, with another prior than the one
+asked for. \code{\link[=flatcor_brm]{flatcor_brm()}} does check it.
 
-\code{flatcor_prior()} is only about the predictors. In \code{\link[brms:brm]{brms::brm()}} the intercept
-and sigma keep brms's own priors, unless you add \code{\link[=reference_priors]{reference_priors()}}, the
-default of \code{\link[=flatcor_brm]{flatcor_brm()}}, or a \code{\link[brms:set_prior]{brms::set_prior()}} of your own. A model
-without predictors (\code{y ~ 1}) has no correlations, so it needs none of these
-functions, only the same priors on the intercept and sigma.
+\code{flatcor_prior()} is only about the predictors. In \code{\link[brms:brm]{brms::brm()}} the
+intercept and sigma keep brms's own priors, unless you add
+\code{\link[=reference_priors]{reference_priors()}}, the default of \code{\link[=flatcor_brm]{flatcor_brm()}}, or a
+\code{\link[brms:set_prior]{brms::set_prior()}} of your own. A model without predictors (\code{y ~ 1}) has no
+correlations, so it needs none of these functions, only the same priors on
+the intercept and sigma.
 
 Besides the coefficients, the fit has the partial correlations, \code{partial_r}.
-Stan makes them from \code{independent_partial_r}, or from \code{R_raw} and \code{direction}.
+\code{\link[=partial_correlations]{partial_correlations()}} gives them with the names of the predictors.
+Stan makes them from \code{independent_partial_r}, or from \code{R_raw} and
+\code{direction}.
 }
 \examples{
 \dontrun{
 brms::brm(mpg ~ wt + hp, data = mtcars,
           prior = flatcor_prior("flat_r") + reference_priors(),
-          stanvars = flatcor_stanvars_r_squared())
-
-brms::brm(mpg ~ wt + hp, data = mtcars,
-          prior = flatcor_prior("independent_partial_r") + reference_priors(),
-          stanvars = flatcor_stanvars_independent())
+          stanvars = flatcor_stanvars("flat_r"))
 
 # with another prior on sigma, and brms's own on the intercept
 brms::brm(mpg ~ wt + hp, data = mtcars,
           prior = flatcor_prior("flat_r") +
             brms::set_prior("exponential(1)", class = "sigma"),
-          stanvars = flatcor_stanvars_r_squared())
+          stanvars = flatcor_stanvars("flat_r"))
 }
 }
 \seealso{

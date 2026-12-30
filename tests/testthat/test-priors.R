@@ -16,20 +16,12 @@ stan_error <- function(formula, ...) {
 
 test_that("every prior is valid Stan code with the stanvars that go with it", {
   skip_if_not_installed("rstan")
-  expect_identical(
-    stan_error(
-      mpg ~ wt + hp,
-      prior = flatcor_prior("independent_partial_r"),
-      stanvars = flatcor_stanvars_independent()
-    ),
-    ""
-  )
-  for (prior in c("joint_partial_r", "flat_r", "flat_r_squared")) {
+  for (prior in all_priors) {
     expect_identical(
       stan_error(
         mpg ~ wt + hp,
         prior = flatcor_prior(prior),
-        stanvars = flatcor_stanvars_r_squared()
+        stanvars = stanvars_for(prior)
       ),
       ""
     )
@@ -70,7 +62,24 @@ test_that("stanvars without flatcor_prior() do not compile, and the error says s
   }
 })
 
+test_that("reference_priors() is a flat intercept and 1/sigma, and nothing else", {
+  code <- brms::make_stancode(
+    mpg ~ 1,
+    data = mtcars,
+    prior = reference_priors()
+  )
+  expect_match(code, "target += -log(sigma);", fixed = TRUE)
+  expect_no_match(code, "lprior \\+= .*(Intercept|sigma) \\|")
+})
+
 test_that("joint_partial_r is the default, and an unknown prior is refused", {
   expect_equal(flatcor_prior(), flatcor_prior("joint_partial_r"))
   expect_error(flatcor_prior("flat_partial_r"), "should be one of")
+})
+
+test_that("flatcor_stanvars() gives the stanvars that go with the prior", {
+  for (prior in all_priors) {
+    expect_identical(flatcor_stanvars(prior), stanvars_for(prior))
+  }
+  expect_identical(flatcor_stanvars(), flatcor_stanvars("joint_partial_r"))
 })

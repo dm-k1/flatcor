@@ -17,14 +17,21 @@ flatcor_brm(
 \item{formula, data}{The model and its data, as in \code{\link[brms:brm]{brms::brm()}}. The model has
 to be a linear regression with an intercept.}
 
-\item{prior}{One of:
+\item{prior}{One of these, for k predictors:
 \itemize{
-\item \code{"joint_partial_r"}: every valid correlation matrix of the outcome and
-the predictors equally likely; each partial correlation is flat.
-\item \code{"independent_partial_r"}: each partial correlation flat on its own.
-\item \code{"flat_r"}: the multiple correlation R flat.
-\item \code{"flat_r_squared"}: R-squared flat.
-}}
+\item \code{"joint_partial_r"}, the default: every valid correlation matrix of the
+outcome and the predictors equally likely. Each partial correlation is
+flat on (-1, 1) for any k, but linked to the others. R-squared ~
+Beta(k/2, 1), as \code{stan_lm()} in rstanarm with eta = 1.
+\item \code{"independent_partial_r"}: each partial correlation flat on (-1, 1), not
+linked to the others. R-squared is whatever they imply.
+\item \code{"flat_r"}: the multiple correlation R flat on (0, 1) for any k.
+R-squared ~ Beta(1/2, 1).
+\item \code{"flat_r_squared"}: R-squared flat on (0, 1) for any k, Beta(1, 1).
+}
+
+All but \code{"independent_partial_r"} divide R-squared over the predictors in a
+uniform direction, so without a preference.}
 
 \item{other_priors}{Priors for the intercept and sigma. The default,
 \code{\link[=reference_priors]{reference_priors()}}, is a flat intercept and 1/sigma. Your own, from

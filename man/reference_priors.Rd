@@ -15,22 +15,23 @@ A flat prior on the intercept and 1/sigma on sigma, the default of
 yourself, and use them alone for a model without predictors.
 }
 \details{
-These are the priors that Jeffreys-Zellner-Siow Bayes factors have built in, as
-in the BayesFactor package, and the ones flatcor is validated with. Only the
-prior on the predictors then differs between the methods. They also put no
-numbers from the data into the Stan code, which brms's defaults can do.
+These are the priors that Jeffreys-Zellner-Siow Bayes factors have built in,
+as in the BayesFactor package, and the ones flatcor is validated with. Only
+the prior on the predictors then differs between the methods. They also put
+no numbers from the data into the Stan code, which brms's defaults can do.
 
 Both priors are improper: they do not integrate to 1. A Bayes factor is still
-defined if both models have them, because the unknown constant is then the same
-in both and cancels. So give every model in a comparison the same priors.
-Sampling from the prior (\code{sample_prior = "only"}) needs proper priors instead.
+defined if both models have them, because the unknown constant is then the
+same in both and cancels. So give every model in a comparison the same
+priors. Sampling from the prior (\code{sample_prior = "only"}) needs proper priors
+instead.
 }
 \examples{
 reference_priors()
 \dontrun{
 fit <- brms::brm(mpg ~ wt + hp, data = mtcars,
                  prior = flatcor_prior("flat_r") + reference_priors(),
-                 stanvars = flatcor_stanvars_r_squared(),
+                 stanvars = flatcor_stanvars("flat_r"),
                  save_pars = brms::save_pars(all = TRUE))
 fit_without_predictors <- brms::brm(mpg ~ 1, data = mtcars,
                                     prior = reference_priors(),

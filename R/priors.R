@@ -1,86 +1,90 @@
 ## =====================================================================
 ##  Four flat-correlation priors for brms
 ## =====================================================================
-## brms puts its priors on coefficients. These four are about correlations:
-##
-##   independent_partial_r   each partial correlation flat on (-1, 1), on its own
-##   joint_partial_r         every valid correlation matrix equally likely: each
-##                           partial correlation flat, but linked to the others
-##                           R-squared ~ Beta(k/2, 1)
-##   flat_r                  the multiple correlation R flat on (0, 1)
-##                           R-squared ~ Beta(1/2, 1)
-##   flat_r_squared          R-squared flat on (0, 1)
-##                           R-squared ~ Beta(1, 1)
+## brms puts its priors on coefficients. These four are about correlations.
+## The help page below says what each of them is, ?flatcor_prior.
 ##
 ## There are two ways to make partial correlations, each with its own Stan code:
 ##
 ##   flatcor_stanvars_independent()   for independent_partial_r: each partial
 ##                                    correlation has its own flat prior
 ##   flatcor_stanvars_r_squared()     for joint_partial_r, flat_r and
-##                                    flat_r_squared: a prior on R-squared, which
-##                                    is then divided over the predictors. They
-##                                    differ only in the shape of that prior
+##                                    flat_r_squared: a prior on R-squared,
+##                                    which is then divided over the predictors.
+##                                    They differ only in the shape of that
+##                                    prior
 ##
 ## Both add the same conversion to brms's coefficients, to_b().
-## flatcor_prior("flat_r") chooses the prior. If the stanvars don't go with it,
+## flatcor_prior("flat_r") chooses the prior, flatcor_stanvars("flat_r") the
+## Stan code. If the stanvars don't go with it,
 ## the model does not compile and the error names the function it needs.
 ##
-## Both ways give partial_f = partial_r / sqrt(1 - partial_r^2), which is Cohen's
-## f of one predictor, with its sign. Then b = sigma * partial_f / residual_sd,
-## where residual_sd is the part of a predictor the others don't explain. Stan
-## computes it from the predictors brms passes on, so a prior needs no data.
+## Both ways give partial_f = partial_r / sqrt(1 - partial_r^2), which is
+## Cohen's f of one predictor, with its sign. Then b = sigma * partial_f /
+## residual_sd, where residual_sd is the part of a predictor the others don't
+## explain. Stan computes it from the predictors brms passes on, so a prior
+## needs no data.
 ##
 ## The intercept and sigma have priors of their own, reference_priors(): a flat
-## intercept and 1/sigma. flatcor_brm() uses them by default; brms::brm() uses its
-## own defaults unless they are added. A model without predictors needs only these.
+## intercept and 1/sigma. flatcor_brm() uses them by default; brms::brm() uses
+## its own defaults unless they are added. A model without predictors needs only
+## these.
 
 #' Flat-correlation priors for brms
 #'
 #' Give [brms::brm()] a prior and the stanvars that go with it.
-#' `flatcor_prior()` is where you choose the prior. The stanvars add the Stan
-#' code it needs:
-#'   - `flatcor_stanvars_independent()` for `"independent_partial_r"`, where each
-#'     partial correlation has its own prior;
+#' `flatcor_prior()` is where you choose the prior, and `flatcor_stanvars()`
+#' gives the Stan code for the same prior. It is one of two:
+#'   - `flatcor_stanvars_independent()` for `"independent_partial_r"`, where
+#'     each partial correlation has its own prior;
 #'   - `flatcor_stanvars_r_squared()` for the other three, which are all a prior
 #'     on R-squared. They differ in its shape.
 #'
-#' With the wrong one the model does not compile, and the error names the one you
-#' need. The model has to be a linear regression with an intercept
-#' (`family = gaussian()`).
+#' With the wrong one the model does not compile, and the error names the one
+#' you need. The model has to be a linear regression with an intercept
+#' (`family = gaussian()`) and only ordinary predictors. [brms::brm()] does not
+#' check that: with another model it can run, with another prior than the one
+#' asked for. [flatcor_brm()] does check it.
 #'
-#' `flatcor_prior()` is only about the predictors. In [brms::brm()] the intercept
-#' and sigma keep brms's own priors, unless you add [reference_priors()], the
-#' default of [flatcor_brm()], or a [brms::set_prior()] of your own. A model
-#' without predictors (`y ~ 1`) has no correlations, so it needs none of these
-#' functions, only the same priors on the intercept and sigma.
+#' `flatcor_prior()` is only about the predictors. In [brms::brm()] the
+#' intercept and sigma keep brms's own priors, unless you add
+#' [reference_priors()], the default of [flatcor_brm()], or a
+#' [brms::set_prior()] of your own. A model without predictors (`y ~ 1`) has no
+#' correlations, so it needs none of these functions, only the same priors on
+#' the intercept and sigma.
 #'
 #' Besides the coefficients, the fit has the partial correlations, `partial_r`.
-#' Stan makes them from `independent_partial_r`, or from `R_raw` and `direction`.
+#' [partial_correlations()] gives them with the names of the predictors.
+#' Stan makes them from `independent_partial_r`, or from `R_raw` and
+#' `direction`.
 #'
-#' @param prior One of:
-#'   - `"joint_partial_r"`: every valid correlation matrix of the outcome and
-#'     the predictors equally likely; each partial correlation is flat.
-#'   - `"independent_partial_r"`: each partial correlation flat on its own.
-#'   - `"flat_r"`: the multiple correlation R flat.
-#'   - `"flat_r_squared"`: R-squared flat.
-#' @return `flatcor_prior()` gives a brms prior, the other two the Stan code that
+#' @param prior One of these, for k predictors:
+#'   - `"joint_partial_r"`, the default: every valid correlation matrix of the
+#'     outcome and the predictors equally likely. Each partial correlation is
+#'     flat on (-1, 1) for any k, but linked to the others. R-squared ~
+#'     Beta(k/2, 1), as `stan_lm()` in rstanarm with eta = 1.
+#'   - `"independent_partial_r"`: each partial correlation flat on (-1, 1), not
+#'     linked to the others. R-squared is whatever they imply.
+#'   - `"flat_r"`: the multiple correlation R flat on (0, 1) for any k.
+#'     R-squared ~ Beta(1/2, 1).
+#'   - `"flat_r_squared"`: R-squared flat on (0, 1) for any k, Beta(1, 1).
+#'
+#'   All but `"independent_partial_r"` divide R-squared over the predictors in a
+#'   uniform direction, so without a preference.
+#' @return `flatcor_prior()` gives a brms prior, the others the Stan code that
 #'   goes with it.
 #' @family flat-correlation priors
 #' @examples
 #' \dontrun{
 #' brms::brm(mpg ~ wt + hp, data = mtcars,
 #'           prior = flatcor_prior("flat_r") + reference_priors(),
-#'           stanvars = flatcor_stanvars_r_squared())
-#'
-#' brms::brm(mpg ~ wt + hp, data = mtcars,
-#'           prior = flatcor_prior("independent_partial_r") + reference_priors(),
-#'           stanvars = flatcor_stanvars_independent())
+#'           stanvars = flatcor_stanvars("flat_r"))
 #'
 #' # with another prior on sigma, and brms's own on the intercept
 #' brms::brm(mpg ~ wt + hp, data = mtcars,
 #'           prior = flatcor_prior("flat_r") +
 #'             brms::set_prior("exponential(1)", class = "sigma"),
-#'           stanvars = flatcor_stanvars_r_squared())
+#'           stanvars = flatcor_stanvars("flat_r"))
 #' }
 #' @export
 flatcor_prior <- function(
@@ -92,7 +96,8 @@ flatcor_prior <- function(
   )
 ) {
   prior <- match.arg(prior)
-  ## 0.5 * Kc and not Kc / 2.0: brms shortens that to Kc/2, which Stan rounds down
+  ## 0.5 * Kc and not Kc / 2.0: brms shortens that to Kc/2, which Stan rounds
+  ## down
   partial_f <- switch(
     prior,
     independent_partial_r = "from_each(independent_partial_r)",
@@ -100,8 +105,8 @@ flatcor_prior <- function(
     flat_r = "from_total(0.5, R_raw, direction, root, residual_sd)",
     flat_r_squared = "from_total(1, R_raw, direction, root, residual_sd)"
   )
-  ## Equal to 1. It comes first, so with the wrong stanvars Stan's error is about
-  ## this name
+  ## Equal to 1. It comes first, so with the wrong stanvars Stan's error is
+  ## about this name
   stanvars <- if (prior == "independent_partial_r") {
     "independent"
   } else {
@@ -126,15 +131,16 @@ flatcor_prior <- function(
 #' [flatcor_brm()]. Add them to [flatcor_prior()] when you call [brms::brm()]
 #' yourself, and use them alone for a model without predictors.
 #'
-#' These are the priors that Jeffreys-Zellner-Siow Bayes factors have built in, as
-#' in the BayesFactor package, and the ones flatcor is validated with. Only the
-#' prior on the predictors then differs between the methods. They also put no
-#' numbers from the data into the Stan code, which brms's defaults can do.
+#' These are the priors that Jeffreys-Zellner-Siow Bayes factors have built in,
+#' as in the BayesFactor package, and the ones flatcor is validated with. Only
+#' the prior on the predictors then differs between the methods. They also put
+#' no numbers from the data into the Stan code, which brms's defaults can do.
 #'
 #' Both priors are improper: they do not integrate to 1. A Bayes factor is still
-#' defined if both models have them, because the unknown constant is then the same
-#' in both and cancels. So give every model in a comparison the same priors.
-#' Sampling from the prior (`sample_prior = "only"`) needs proper priors instead.
+#' defined if both models have them, because the unknown constant is then the
+#' same in both and cancels. So give every model in a comparison the same
+#' priors. Sampling from the prior (`sample_prior = "only"`) needs proper priors
+#' instead.
 #'
 #' @return A brms prior.
 #' @family flat-correlation priors
@@ -143,7 +149,7 @@ flatcor_prior <- function(
 #' \dontrun{
 #' fit <- brms::brm(mpg ~ wt + hp, data = mtcars,
 #'                  prior = flatcor_prior("flat_r") + reference_priors(),
-#'                  stanvars = flatcor_stanvars_r_squared(),
+#'                  stanvars = flatcor_stanvars("flat_r"),
 #'                  save_pars = brms::save_pars(all = TRUE))
 #' fit_without_predictors <- brms::brm(mpg ~ 1, data = mtcars,
 #'                                     prior = reference_priors(),
@@ -161,11 +167,29 @@ reference_priors <- function() {
 
 ## ---- The two ways to make partial correlations ------------------------
 
+#' @rdname flatcor_prior
+#' @export
+flatcor_stanvars <- function(
+  prior = c(
+    "joint_partial_r",
+    "independent_partial_r",
+    "flat_r",
+    "flat_r_squared"
+  )
+) {
+  prior <- match.arg(prior)
+  if (prior == "independent_partial_r") {
+    flatcor_stanvars_independent()
+  } else {
+    flatcor_stanvars_r_squared()
+  }
+}
+
 ## Every partial correlation is a parameter, flat on (-1, 1)
 #' @rdname flatcor_prior
 #' @export
 flatcor_stanvars_independent <- function() {
-  conversion() +
+  conversion_stanvars() +
     brms::stanvar(
       block = "functions",
       scode = "
@@ -187,17 +211,17 @@ flatcor_stanvars_independent <- function() {
 }
 
 ## R-squared ~ Beta(shape, 1), split over the predictors in a uniform direction.
-## R_raw is flat, and R = R_raw^(1 / (2 * shape)) then has the right distribution.
-## Only where `direction` points matters; its length is thrown away. Its density
-## keeps the length near 1, because at 0 there is no direction, which gives
-## divergent transitions.
-## With one predictor the direction is only a sign, so R_raw itself gets the sign.
-## `direction` then does nothing. It still has one element, because
+## R_raw is flat, and R = R_raw^(1 / (2 * shape)) then has the right
+## distribution. Only where `direction` points matters; its length is thrown
+## away. Its density keeps the length near 1, because at 0 there is no
+## direction, which gives divergent transitions.
+## With one predictor the direction is only a sign, so R_raw itself gets the
+## sign. `direction` then does nothing. It still has one element, because
 ## brms::bayes_factor() cannot handle a parameter without elements.
 #' @rdname flatcor_prior
 #' @export
 flatcor_stanvars_r_squared <- function() {
-  conversion() +
+  conversion_stanvars() +
     brms::stanvar(
       block = "functions",
       scode = "
@@ -238,9 +262,9 @@ flatcor_stanvars_r_squared <- function() {
 
 ## ---- The conversion ---------------------------------------------------
 
-## From partial_f to b, and from b back to the partial correlations for the user.
-## root * root' is the inverse covariance of the predictors; residual_sd is
-## 1 / sqrt of its diagonal.
+## From partial_f to b, and from b back to the partial correlations for the
+## user. root * root' is the inverse covariance of the predictors; residual_sd
+## is 1 / sqrt of its diagonal.
 ## `b = 1 * b` changes nothing if brms got flatcor_prior(). It does not compile
 ## if it didn't, because b is then a parameter of its own and the prior would
 ## silently do nothing.
@@ -248,7 +272,7 @@ flatcor_stanvars_r_squared <- function() {
 ## `root`, where the comment says what to do.
 ## Neither this code nor from_total() divides a vector or matrix by a number:
 ## rstan 2.39 does not compile that on Linux (stan-dev/rstan issue 1204).
-conversion <- function() {
+conversion_stanvars <- function() {
   brms::stanvar(
     block = "functions",
     scode = "
