@@ -79,10 +79,11 @@ jobs:
       - name: Run the README's examples
         run: Rscript inst/examples/quick_start.R
 
-      # With Stan, which the list of R-CMD-check.yaml does not have. A merge of files that passed
-      # on the branch does not run this workflow: start it by hand on main then
+      # With Stan, which the list of R-CMD-check.yaml does not have. Files
+      # that passed on the branch are not checked again on main: start this
+      # workflow by hand on main then
       - name: Record the versions tested with
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main'
         run: |
           sessioninfo::session_info(
             pkgs = "installed",
@@ -91,7 +92,7 @@ jobs:
         shell: Rscript {0}
 
       - uses: actions/upload-artifact@v7
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main'
         with:
           name: versions-stan
           path: ${{ runner.temp }}/versions-stan.txt

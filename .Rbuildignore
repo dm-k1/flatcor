@@ -11,3 +11,5 @@
 ^\.venv$
 ^notes$
 ^codecov\.yml$
+^tests/testthat/_problems$
+^tests/testthat/testthat-problems\.rds$

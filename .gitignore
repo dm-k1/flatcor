@@ -1,8 +1,11 @@
 .Rhistory
 .RData
 .Rproj.user/
+*.Rproj
 .DS_Store
 Rplots.pdf
 *.Rcheck/
 flatcor_*.tar.gz
 notes/
+tests/testthat/_problems/
+tests/testthat/testthat-problems.rds
