@@ -43,6 +43,7 @@ brms::bayes_factor(fit, fit_without_predictors)
 Other flat-correlation priors:
 \code{\link[=draw_coefficients_from_prior]{draw_coefficients_from_prior()}},
 \code{\link[=flatcor_brm]{flatcor_brm()}},
-\code{\link[=flatcor_prior]{flatcor_prior()}}
+\code{\link[=flatcor_prior]{flatcor_prior()}},
+\code{\link[=partial_correlations]{partial_correlations()}}
 }
 \concept{flat-correlation priors}

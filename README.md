@@ -80,7 +80,7 @@ bayes_factor(fit_a, fit_b)
 
 ## estimation: the coefficients, and each one's partial correlation
 fit_a
-posterior_summary(fit_a, variable = "partial_r")
+partial_correlations(fit_a)
 loo(fit_a)
 pp_check(fit_a)
 ```
@@ -110,12 +110,11 @@ goes with them:
 ```r
 brm(mpg ~ wt + hp, data = mtcars,
     prior = flatcor_prior("flat_r") + reference_priors(),
-    stanvars = flatcor_stanvars_r_squared())
+    stanvars = flatcor_stanvars("flat_r"))
 ```
 
-`"independent_partial_r"` goes with `flatcor_stanvars_independent()`, the other three
-with `flatcor_stanvars_r_squared()`. With the wrong one the model does not
-compile, and the error names the right one. `reference_priors()` is the flat
+Give both the same prior. `brm()` does not check whether the model is a linear
+regression with only ordinary predictors, `flatcor_brm()` does. `reference_priors()` is the flat
 intercept and 1/sigma; without it `brm()` uses its own defaults. A model without
 predictors takes only `prior = reference_priors()`.
 

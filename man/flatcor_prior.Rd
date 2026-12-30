@@ -87,6 +87,7 @@ brms::brm(mpg ~ wt + hp, data = mtcars,
 Other flat-correlation priors:
 \code{\link[=draw_coefficients_from_prior]{draw_coefficients_from_prior()}},
 \code{\link[=flatcor_brm]{flatcor_brm()}},
+\code{\link[=partial_correlations]{partial_correlations()}},
 \code{\link[=reference_priors]{reference_priors()}}
 }
 \concept{flat-correlation priors}

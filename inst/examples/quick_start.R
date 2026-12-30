@@ -28,6 +28,6 @@ bayes_factor(fit_a, fit_b)
 
 ## estimation: the coefficients, and each one's partial correlation
 fit_a
-posterior_summary(fit_a, variable = "partial_r")
+partial_correlations(fit_a)
 loo(fit_a)
 pp_check(fit_a)

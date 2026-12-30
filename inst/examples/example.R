@@ -52,7 +52,7 @@ full_models <- lapply(setNames(priors, priors), function(prior) {
 })
 full <- full_models$joint_partial_r
 full # estimates, intervals, Rhat, ESS
-posterior_summary(full, variable = "partial_r") # the partial correlations
+partial_correlations(full) # the partial correlations
 loo(full) # leave-one-out cross-validation
 pp_check(full) # posterior predictive check
 mcmc_plot(full, type = "trace") # trace plots
