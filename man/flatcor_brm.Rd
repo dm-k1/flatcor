@@ -14,8 +14,11 @@ flatcor_brm(
 )
 }
 \arguments{
-\item{formula, data}{The model and its data, as in \code{\link[brms:brm]{brms::brm()}}. The model has
-to be a linear regression with an intercept.}
+\item{formula, data}{The model and its data, as in \code{\link[brms:brm]{brms::brm()}}. The model
+has to be a linear regression with an intercept: \code{family = gaussian()}, and
+only ordinary predictors, so no group-level effects, smooths, \code{weights()},
+\code{se()} or other special terms. No predictor can be a combination of the
+others, and the predictors cannot explain the outcome completely.}
 
 \item{prior}{One of these, for k predictors:
 \itemize{
@@ -35,19 +38,23 @@ uniform direction, so without a preference.}
 
 \item{other_priors}{Priors for the intercept and sigma. The default,
 \code{\link[=reference_priors]{reference_priors()}}, is a flat intercept and 1/sigma. Your own, from
-\code{\link[brms:set_prior]{brms::set_prior()}}, replace both: with only a prior on sigma, the intercept
-gets brms's default. \code{NULL} gives brms's defaults for both. brms makes those
-from the data, and \code{update(fit, newdata = )} keeps the ones made from the
-first data. The default of \code{other_priors} is improper, so
+\code{\link[brms:set_prior]{brms::set_prior()}}, replace both: with only a prior on sigma, the
+intercept gets brms's default. \code{NULL} gives brms's defaults for both. brms
+makes those from the data, and \code{update(fit, newdata = )} keeps the ones
+made from the first data. The default of \code{other_priors} is improper, so
 \code{sample_prior = "only"} needs proper ones.}
 
-\item{save_pars}{Which parameters to keep. The default keeps all of them, which
-\code{\link[brms:bayes_factor]{brms::bayes_factor()}} needs.}
+\item{save_pars}{Which parameters to keep. The default keeps all of them,
+which \code{\link[brms:bayes_factor]{brms::bayes_factor()}} needs.}
 
-\item{...}{Anything else for \code{\link[brms:brm]{brms::brm()}}, such as \code{iter}, \code{cores} or \code{backend}.}
+\item{...}{Anything else for \code{\link[brms:brm]{brms::brm()}}, such as \code{iter}, \code{cores} or
+\code{backend}. Not \code{fit}: brms then ignores the prior. With \code{file}, brms
+gives back the fit in that file. flatcor stops when that one has another
+flatcor prior, but does not notice another formula, other data or other
+\code{other_priors}: use \code{file_refit = "on_change"} for that.}
 }
 \value{
-A \code{brmsfit}.
+A \code{brmsfit}, which also has the class \code{flatcor_fit}.
 }
 \description{
 \code{\link[brms:brm]{brms::brm()}} with the prior of \code{\link[=flatcor_prior]{flatcor_prior()}} and the stanvars that go
@@ -56,13 +63,23 @@ the flat-correlation prior is left out. The priors on the intercept and sigma
 stay, so that the two models of a Bayes factor share them.
 }
 \details{
-The result is an ordinary brms fit. \code{update(fit, newdata = )} fits the same
-model to other data without compiling it again.
+The result is a brms fit, so everything brms does with a fit works, and
+\code{\link[=partial_correlations]{partial_correlations()}} gives the partial correlation of each predictor.
+\code{update(fit, newdata = )} fits the same model to other data without compiling
+it again. \code{update()} refuses the same models as \code{flatcor_brm()}, also for a
+fit that was saved, but only when flatcor is loaded: use \code{library(flatcor)}
+first.
 }
 \examples{
 \dontrun{
 fit <- flatcor_brm(mpg ~ wt + hp, data = mtcars, prior = "flat_r")
-fit_without_hp <- flatcor_brm(mpg ~ wt, data = mtcars, prior = "flat_r")
+partial_correlations(fit)
+
+# a Bayes factor needs about ten times the draws of an estimate
+fit <- flatcor_brm(mpg ~ wt + hp, data = mtcars, prior = "flat_r",
+                   iter = 11000, warmup = 1000)
+fit_without_hp <- flatcor_brm(mpg ~ wt, data = mtcars, prior = "flat_r",
+                              iter = 11000, warmup = 1000)
 brms::bayes_factor(fit, fit_without_hp)
 }
 }
