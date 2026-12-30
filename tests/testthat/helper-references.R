@@ -32,8 +32,8 @@ log_integral_around_peak <- function(log_integrand, lower, upper) {
   height + log(sum(vapply(seq_len(length(breaks) - 1), piece, numeric(1))))
 }
 
-## R-squared ~ Beta(a, 1) as a g-mixture: g/n = t = B W, W ~ Inverse-Gamma(1, 1/2),
-## B ~ Beta(a, k/2 - a), or B = 1 when a = k/2 (joint flat partial r); so
+## R-squared ~ Beta(a, 1) as a g-mixture: g/n = t = B W, W ~ Inverse-Gamma(1,
+## 1/2), B ~ Beta(a, k/2 - a), or B = 1 when a = k/2 (joint flat partial r); so
 ## p(t) = E[B exp(-B / (2t))] / (2 t^2)
 log_density_g_over_n <- function(t, k, a) {
   if (isTRUE(all.equal(a, k / 2))) {
@@ -127,4 +127,41 @@ log_bayes_factor_flat_r_by_directions <- function(r_squared, n, k) {
     )
   }
   log_integral_around_peak(log_integrand, -20, 40)
+}
+
+## Two partial correlations, each flat on its own: the marginal likelihood given
+## both, averaged over a grid of midpoints on (-1, 1)^2. With a flat intercept
+## and 1/sigma, the likelihood at coefficients b = sigma * slope, over the one
+## without predictors, is an integral over u = 1 / sigma:
+##   u^(n - 2) exp(-(u^2 y'y - 2 u y'x slope + slope' x'x slope) / 2)
+## The part of a predictor that the other does not explain comes from lm().
+log_bayes_factor_independent_two <- function(y, x1, x2, points = 400) {
+  n <- length(y)
+  y <- y - mean(y)
+  x <- cbind(x1 - mean(x1), x2 - mean(x2))
+  unexplained <- c(
+    sqrt(mean(residuals(lm(x1 ~ x2))^2)),
+    sqrt(mean(residuals(lm(x2 ~ x1))^2))
+  )
+  partial_r <- (seq_len(points) - 0.5) / points * 2 - 1
+  partial_f <- partial_r / sqrt(1 - partial_r^2)
+  slopes <- as.matrix(expand.grid(
+    partial_f / unexplained[1],
+    partial_f / unexplained[2]
+  ))
+  cross <- drop(slopes %*% crossprod(x, y))
+  explained <- rowSums((slopes %*% crossprod(x)) * slopes)
+  average_likelihood <- function(u) {
+    vapply(
+      u,
+      function(one) mean(exp(one * cross - explained / 2)),
+      numeric(1)
+    )
+  }
+  log_without <- function(u) (n - 2) * log(u) - u^2 * sum(y^2) / 2
+  log_integral <- function(log_integrand) {
+    log_integral_around_peak(log_integrand, 0, 10 / sd(y))
+  }
+  log_integral(function(u) log_without(u) + log(average_likelihood(u))) -
+    log_integral(log_without)
 }
