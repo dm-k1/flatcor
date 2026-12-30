@@ -8,7 +8,7 @@ message: 'To cite package "flatcor" in publications use:'
 type: software
 license: MIT
 title: 'flatcor: Objective Bayes for Linear Regression with Flat Correlations'
-version: 0.5.0
+version: 0.6.0
 abstract: 'Objective priors for Bayes factors and estimation in linear regression
   that extend Jeffreys'' flat correlation to several predictors. With more than one
   predictor not everything can stay flat, so four priors are built side by side. Independent
@@ -26,7 +26,7 @@ authors:
   email: dm.kloppenburg@outlook.com
 repository-code: https://github.com/dm-k1/flatcor
 url: https://github.com/dm-k1/flatcor
-date-released: '2026-12-29'
+date-released: '2026-12-30'
 contact:
 - family-names: Kloppenburg
   given-names: D.M.

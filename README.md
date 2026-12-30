@@ -135,7 +135,7 @@ citation("flatcor")
 To cite package 'flatcor' in publications use:
 
   Kloppenburg D (2026). _flatcor: Objective Bayes for Linear Regression
-  with Flat Correlations_. R package version 0.5.0,
+  with Flat Correlations_. R package version 0.6.0,
   <https://github.com/dm-k1/flatcor>.
 
 A BibTeX entry for LaTeX users is
@@ -144,7 +144,7 @@ A BibTeX entry for LaTeX users is
     title = {flatcor: Objective Bayes for Linear Regression with Flat Correlations},
     author = {D.M. Kloppenburg},
     year = {2026},
-    note = {R package version 0.5.0},
+    note = {R package version 0.6.0},
     url = {https://github.com/dm-k1/flatcor},
   }
 ```

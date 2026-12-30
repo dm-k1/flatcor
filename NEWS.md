@@ -1,3 +1,32 @@
+# flatcor 0.6.0
+
+- Breaking change: `flatcor_brm()` stops with a model that its priors are not made
+  for. These models ran, but with a prior that was not the one asked for, or
+  without a proper posterior:
+  - another family or link, group-level effects, smooths and other special terms;
+  - `weights()`, `trunc()`, `cens()` or `mi()` next to the outcome;
+  - no intercept;
+  - a predictor that is a combination of the others;
+  - an outcome without noise: it is constant, or the predictors explain it
+    completely.
+- Breaking change: `update()` of a fit from `flatcor_brm()` stops with the same
+  models, and when it would add predictors to a model without any. For this the
+  fit has the class `flatcor_fit` on top of `brmsfit`.
+- Breaking change: `flatcor_brm()` and `update()` stop when `fit` or `file` would
+  give back a fit with another flatcor prior than the one asked for.
+- Breaking change: `draw_coefficients_from_prior()` stops when
+  `predictor_covariance` is not a covariance matrix or `number_of_draws` is not a
+  whole number. An asymmetric matrix gave wrong draws without an error, and an
+  impossible one could give `NaN`. Correct input gives the same draws as before.
+- New: `partial_correlations()` gives the partial correlations of a fit, with the
+  names of the predictors.
+- New: `flatcor_stanvars("flat_r")` gives the stanvars that go with a prior, for use
+  with `brms::brm()`. The two functions it chooses from still work.
+- `draw_coefficients_from_prior()` gives its draws the column names of
+  `predictor_covariance`.
+- Clearer errors for a prior in the wrong argument, several outcomes, a non-linear
+  formula and terms that need `data2`.
+
 # flatcor 0.5.0
 
 - flatcor is now a plug-in for brms. `flatcor_prior()` gives `brms::brm()` the
