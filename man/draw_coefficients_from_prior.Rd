@@ -13,7 +13,8 @@ draw_coefficients_from_prior(
 \arguments{
 \item{number_of_draws}{Number of draws.}
 
-\item{predictor_covariance}{Covariance matrix of the predictors.}
+\item{predictor_covariance}{Covariance matrix of the predictors, a matrix
+also for one predictor. It has to be symmetric and positive definite.}
 
 \item{prior}{One of these, for k predictors:
 \itemize{
@@ -32,7 +33,8 @@ All but \code{"independent_partial_r"} divide R-squared over the predictors in a
 uniform direction, so without a preference.}
 }
 \value{
-A matrix with a row per draw and a column per predictor. Attribute
+A matrix with a row per draw and a column per predictor, with the
+column names of \code{predictor_covariance}. Attribute
 \code{"partial_r"} is a matrix of the same size with the partial correlations,
 and \code{"R_squared"} a vector with the R-squared of each draw.
 }
@@ -44,8 +46,9 @@ data. Use it to see what a prior implies, or to simulate from it.
 The coefficients are in units of the residual standard deviation (sigma = 1).
 
 \code{"joint_partial_r"}, \code{"flat_r"} and \code{"flat_r_squared"} draw
-R-squared ~ Beta(a, 1), with a = k/2, 1/2 and 1 for k predictors. It is divided
-over the predictors in a direction that is uniform in explained variance.
+R-squared ~ Beta(a, 1), with a = k/2, 1/2 and 1 for k predictors. It is
+divided over the predictors in a direction that is uniform in explained
+variance.
 
 \code{"independent_partial_r"} draws each partial correlation from Uniform(-1, 1).
 The R-squared this implies depends on the predictor covariance.
