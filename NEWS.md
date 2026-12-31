@@ -1,3 +1,7 @@
+# flatcor (development version)
+
+- The README starts with what the package does, and says what it does not do.
+
 # flatcor 0.6.0
 
 - Breaking change: `flatcor_brm()` stops with a model that its priors are not made
